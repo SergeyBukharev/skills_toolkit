@@ -77,20 +77,19 @@
 
 .toolkit-footer__mark {
   display: grid;
-  width: clamp(30px, 8vw, 94px);
+  width: clamp(42px, 8vw, 94px);
   aspect-ratio: 1;
   flex: none;
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 14%;
   background: var(--control, var(--surface));
-  color: var(--accent-dark, var(--accent));
 }
 
-.toolkit-footer__mark svg {
-  width: 61%;
+.toolkit-footer__mascot {
+  display: block;
+  width: 92%;
   height: auto;
-  stroke-width: 1.45;
 }
 
 .toolkit-footer__credit {
@@ -115,7 +114,8 @@
     text-underline-offset: 4px;
   }
 
-  .toolkit-footer :is(.toolkit-footer__top, .toolkit-footer__brand) svg {
+  .toolkit-footer__top svg,
+  .toolkit-footer__mascot {
     transition: transform var(--motion-fast, 150ms) var(--motion-out, ease-out);
   }
 
@@ -123,8 +123,8 @@
     transform: translateY(-2px);
   }
 
-  .toolkit-footer__brand:hover svg {
-    transform: rotate(-8deg);
+  .toolkit-footer__brand:hover .toolkit-footer__mascot {
+    transform: rotate(-5deg) translateY(-2px);
   }
 }
 

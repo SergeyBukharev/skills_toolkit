@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, Bot } from "lucide-react";
+import { ArrowRight, ArrowUp } from "lucide-react";
 import { pageHref, type Page } from "../../lib/routes.ts";
 import "./Footer.css";
 
@@ -65,7 +65,15 @@ export function Footer({
         </div>
         <a className="toolkit-footer__brand" href={pageHref("create", location.pathname, base)} aria-label="Skills Toolkit">
           <span className="toolkit-footer__mark" aria-hidden="true">
-            <Bot />
+            <img
+              className="toolkit-footer__mascot"
+              src={`${base}footer-subagent.svg`}
+              alt=""
+              width="96"
+              height="96"
+              loading="lazy"
+              decoding="async"
+            />
           </span>
           <span aria-hidden="true">
             skills<span className="toolkit-footer__brand-light">toolkit</span>
