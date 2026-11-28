@@ -7,7 +7,7 @@ import type {
 } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Field } from "../molecules/Field.tsx";
-import { CatalogArt } from "../molecules/CatalogArt.tsx";
+import { CatalogArt, playCover, playCoverOnFocus, playCoverOnPointer } from "../molecules/CatalogArt.tsx";
 import { Notice, PageSkeleton } from "../molecules/Feedback.tsx";
 import { isStaticSite } from "../../lib/generate.ts";
 import { saveBlob } from "../../lib/download.ts";
@@ -71,13 +71,14 @@ function place(
 export function ProductCatalog({
   onOpen,
   language = "ru",
+  available = !isStaticSite,
 }: {
   onOpen: (skill: SkillPackage) => void;
   language?: Language;
+  available?: boolean;
 }) {
   const en = language === "en";
   const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [loading, setLoading] = useState(!isStaticSite);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState<{ operation: "open"; title: string } | { operation: "download" } | null>(null);
   const [sectionIndex, setSectionIndex] = useState<number | null>(null);
@@ -93,7 +94,13 @@ export function ProductCatalog({
   const previewOpener = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (isStaticSite) return;
+    if (!available) {
+      setCatalog(null);
+      setLoadError(false);
+      setPreview(null);
+      setOpening("");
+      return;
+    }
     let active = true;
     loadProductCatalog()
       .then((data) => {
@@ -101,21 +108,19 @@ export function ProductCatalog({
       })
       .catch(() => {
         if (active) setLoadError(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
     return () => {
       active = false;
       request.current?.abort();
     };
-  }, []);
+  }, [available]);
 
   useEffect(() => {
     const dialog = previewDialog.current;
     if (preview && dialog && !dialog.open) {
       dialog.showModal();
       dialog.querySelector<HTMLButtonElement>(".catalog-preview__action")?.focus();
+      playCover(dialog);
     }
   }, [preview]);
 
@@ -235,16 +240,15 @@ export function ProductCatalog({
             <button
               type="button"
               className="catalog-method"
+              onPointerEnter={playCoverOnPointer}
+              onFocus={playCoverOnFocus}
               onClick={(event) => selectTemplate(entry, kind, event.currentTarget)}
               disabled={Boolean(opening)}
               aria-label={entry.title}
               aria-haspopup="dialog"
               aria-current={selectedSlug === entry.slug ? "true" : undefined}
             >
-              <span className="catalog-method__top">
-                <CatalogArt kind={kind} slug={entry.slug} />
-                <ChevronRight className="catalog-method__arrow" size={17} aria-hidden="true" />
-              </span>
+              <CatalogArt kind={kind} title={entry.title} slug={entry.slug} />
               <span className="catalog-method__content">
                 {ancestors.length > 1 && (
                   <small className="catalog-method__path" lang="ru">
@@ -254,6 +258,7 @@ export function ProductCatalog({
                 <strong lang="ru">{entry.title}</strong>
                 <small className="catalog-method__description" lang="ru">{entry.description}</small>
               </span>
+              <ChevronRight className="catalog-method__arrow" size={17} aria-hidden="true" />
             </button>
           </li>
         ))}
@@ -272,7 +277,7 @@ export function ProductCatalog({
               : "Найдите метод для своей задачи, настройте инструкции для агента и скачайте SKILL.md."}
           </p>
         </div>
-        {catalog && (
+        {available && catalog && (
           <Button
             type="button"
             onClick={() => exportSkills("catalog")}
@@ -283,28 +288,28 @@ export function ProductCatalog({
           </Button>
         )}
       </header>
-      {isStaticSite && (
+      {!available && (
         <Notice tone="info">
           {en ? "The templates are available in your locally installed Toolkit. " : "Шаблоны доступны в Toolkit, установленном на вашем компьютере. "}
           <a href="http://localhost:4310/#templates">{en ? "Open your local Toolkit" : "Откройте локальный Toolkit"}</a>.
         </Notice>
       )}
-      {loading && <PageSkeleton label={en ? "Loading templates" : "Загрузка шаблонов"} />}
-      {loadError && <Notice tone="error" role="alert">
+      {available && !catalog && !loadError && <PageSkeleton label={en ? "Loading templates" : "Загрузка шаблонов"} />}
+      {available && loadError && <Notice tone="error" role="alert">
         {en ? "Could not load your local catalog. Reload the page to try again." : "Не удалось загрузить локальный каталог. Обновите страницу, чтобы повторить."}
       </Notice>}
-      {actionError && !preview && (
+      {available && actionError && !preview && (
         <Notice tone="error" role="alert" className="product-catalog__notice" onDismiss={() => setActionError(null)} dismissLabel={en ? "Dismiss error" : "Закрыть ошибку"}>
           {actionError.operation === "download"
             ? (en ? "Could not download the ZIP. Try again." : "Не удалось скачать архив. Попробуйте ещё раз.")
             : (en ? `Could not open “${actionError.title}”. Try again.` : `Не удалось открыть «${actionError.title}». Попробуйте ещё раз.`)}
         </Notice>
       )}
-      {catalog && (
+      {available && catalog && (
         <>
           <section className="product-catalog__mega" aria-labelledby="catalog-collection">
             <div className="product-catalog__collection">
-              <CatalogArt kind={8} />
+              <CatalogArt kind={8} title="Lean Agile Mindset" compact />
               <div>
                 <h2 id="catalog-collection">Lean Agile Mindset</h2>
                 <p>
@@ -371,10 +376,15 @@ export function ProductCatalog({
                       <button
                         type="button"
                         className="catalog-category"
-                        onClick={() => selectSection(index)}
+                        onPointerEnter={playCoverOnPointer}
+                        onFocus={playCoverOnFocus}
+                        onClick={(event) => {
+                          if (event.detail > 0) playCover(event.currentTarget);
+                          selectSection(index);
+                        }}
                         aria-pressed={sectionIndex === index}
                       >
-                        <CatalogArt kind={index} />
+                        <CatalogArt kind={index} title={title} />
                         <span>
                           <strong>{title}</strong>
                           <small>{methodCount(count, language)}</small>
@@ -445,7 +455,7 @@ export function ProductCatalog({
           )}
         </>
       )}
-      {preview && (
+      {available && preview && (
         <dialog
           ref={previewDialog}
           className="catalog-preview"
@@ -470,7 +480,7 @@ export function ProductCatalog({
               <X size={19} aria-hidden="true" />
             </button>
             <div className="catalog-preview__cover">
-              <CatalogArt kind={preview.kind} slug={preview.slug} large />
+              <CatalogArt kind={preview.kind} title={preview.title} slug={preview.slug} large />
             </div>
             <div className="catalog-preview__body">
               {preview.category && <p className="catalog-preview__category">{preview.category}</p>}

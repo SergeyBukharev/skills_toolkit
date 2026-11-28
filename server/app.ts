@@ -13,12 +13,17 @@ const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const localAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 const catalogFolder = new URL("../.local/product-skills/", import.meta.url);
 
+function localFeatures(req: express.Request) {
+  return process.env.LOCAL_FEATURES !== "false" &&
+    localAddresses.has(req.socket.remoteAddress ?? "") &&
+    localHost.test(req.get("host") ?? "") &&
+    !req.get("forwarded") &&
+    !req.get("x-forwarded-for") &&
+    !req.get("x-forwarded-host");
+}
+
 const localRequest: express.RequestHandler = (req, res, next) => {
-  if (
-    !localAddresses.has(req.socket.remoteAddress ?? "") ||
-    !localHost.test(req.get("host") ?? "") ||
-    req.get("sec-fetch-site") !== "same-origin"
-  ) {
+  if (!localFeatures(req) || req.get("sec-fetch-site") !== "same-origin") {
     res.sendStatus(403);
     return;
   }
@@ -50,8 +55,9 @@ export function createApp(
   });
   app.use(express.json({ limit: "320kb" }));
   let active = 0;
-  app.get("/api/health", (_req, res) =>
-    res.json({ ok: true, mode: process.env.AI_API_KEY ? "ai" : "structured" }),
+  app.get("/api/health", (req, res) =>
+    res.setHeader("X-Toolkit-Local", localFeatures(req) ? "enabled" : "disabled")
+      .json({ ok: true, mode: process.env.AI_API_KEY ? "ai" : "structured" }),
   );
   app.get("/api/installed-skills", localRequest, async (_req, res) => {
     try {

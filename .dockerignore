@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+.local
+.superpowers
+docs
+node_modules
+dist
+dist-pages
+target
+rust/target
+*.log

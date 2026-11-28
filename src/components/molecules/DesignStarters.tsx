@@ -1,20 +1,11 @@
 import { useId } from "react";
-import {
-  Component,
-  Waypoints,
-  Type,
-  Grid3X3,
-  Palette,
-  MousePointer2,
-  CircleHelp,
-  Check,
-  X,
-} from "lucide-react";
+import { CircleHelp, Check, X } from "lucide-react";
+import { CatalogArt, playCover, playCoverOnFocus, playCoverOnPointer } from "./CatalogArt.tsx";
 import "./DesignStarters.css";
 
 const starters = [
   {
-    icon: Waypoints,
+    kind: 0,
     ru: {
       label: "Навигация",
       focus: "Собери карту маршрутов, уровни навигации и правила возврата. Проверь активный пункт, глубокие ссылки и поведение на мобильном.",
@@ -25,7 +16,7 @@ const starters = [
     },
   },
   {
-    icon: Component,
+    kind: 2,
     ru: {
       label: "Компоненты",
       focus: "Разложи дизайн-систему на компоненты, варианты, состояния и токены. Отметь дубли, устаревшие варианты, пробелы и порядок миграции.",
@@ -36,7 +27,7 @@ const starters = [
     },
   },
   {
-    icon: Type,
+    kind: 8,
     ru: {
       label: "Типографика",
       focus: "Собери роли текста, гарнитуры, размеры, насыщенность и межстрочный интервал. Проверь кириллицу, доступность и адаптацию на малых экранах.",
@@ -47,7 +38,7 @@ const starters = [
     },
   },
   {
-    icon: Grid3X3,
+    kind: 7,
     ru: {
       label: "Сетки",
       focus: "Зафиксируй колонки, контейнеры, интервалы и точки перелома. Приведи правила высоты и ширины блоков, перестройки и переполнения на узком экране.",
@@ -58,7 +49,7 @@ const starters = [
     },
   },
   {
-    icon: Palette,
+    kind: 4,
     ru: {
       label: "Палитра",
       focus: "Сопоставь цвета с семантическими токенами и проверь реальные пары переднего плана и фона в светлой и тёмной темах. Применяй WCAG 2.2 AA (1.4.1, 1.4.3, 1.4.11): контраст обычного текста не ниже 4,5:1, крупного текста не ниже 3:1. Значимые иконки, границы элементов управления и индикаторы состояния должны различаться на соседнем фоне с контрастом не ниже 3:1, где это требуется. Проверь состояния фокуса, ошибки и выбора. Передавай смысл также подписью, иконкой или формой. Верни таблицу: пара цветов, контраст, критерий, статус и предлагаемое исправление. Критерии: https://www.w3.org/TR/WCAG22/.",
@@ -69,7 +60,7 @@ const starters = [
     },
   },
   {
-    icon: MousePointer2,
+    kind: 3,
     ru: {
       label: "Поведение",
       focus: "Опиши сценарии пользователя, триггеры, состояния загрузки, пустоты и ошибки. Раздели наблюдения и гипотезы, приведи источник и предложи способ проверки.",
@@ -86,28 +77,17 @@ const copy = {
     label: "Шаблоны для дизайнеров",
     selected: "Выбранный шаблон",
     help: "Как работают шаблоны",
-    instructions: "Шаблон заполнит поле «Что изучить». Проверьте текст и уточните его перед сборкой.",
+    instructions: "Шаблон заполнит поле «Что должен делать агент». Можно сразу отредактировать текст под свою задачу.",
     close: "Закрыть подсказку о шаблонах",
   },
   en: {
     label: "Design templates",
     selected: "Selected template",
     help: "How templates work",
-    instructions: "A template fills in “What to research.” Review the text and adapt it before you build.",
+    instructions: "A template fills in “What should the agent do?” You can edit the text to fit your task.",
     close: "Close the template help",
   },
 };
-
-function StarterCover({ starter }: { starter: (typeof starters)[number] }) {
-  const Icon = starter.icon;
-  return (
-    <span className="design-starter__cover" data-starter={starter.en.label} aria-hidden="true">
-      <span className="design-starter__glyph">
-        <Icon size={19} strokeWidth={1.55} />
-      </span>
-    </span>
-  );
-}
 
 export function DesignStarters({
   focus,
@@ -136,9 +116,14 @@ export function DesignStarters({
               className="design-starter"
               key={starter.en.label}
               aria-pressed={selected === starter}
-              onClick={() => onChoose(instruction)}
+              onPointerEnter={playCoverOnPointer}
+              onFocus={playCoverOnFocus}
+              onClick={(event) => {
+                if (event.detail > 0) playCover(event.currentTarget);
+                onChoose(instruction);
+              }}
             >
-              <StarterCover starter={starter} />
+              <CatalogArt title={label} slug={starter.en.label} kind={starter.kind} compact />
               <span className="design-starter__label">
                 {label}
                 <span className="design-starter__check" aria-hidden="true">
@@ -151,7 +136,7 @@ export function DesignStarters({
       </div>
       {selected && (
         <div className="design-starter-selection">
-          <StarterCover starter={selected} />
+          <CatalogArt title={selected[language].label} slug={selected.en.label} kind={selected.kind} compact />
           <span>
             <small>{t.selected}</small>
             <strong>{selected[language].label}</strong>

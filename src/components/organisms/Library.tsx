@@ -14,12 +14,14 @@ export function Library({
   onDelete,
   onCreate,
   language = "ru",
+  localFeatures,
 }: {
   items: SkillPackage[];
   onOpen: (p: SkillPackage) => void;
   onDelete: (id: string) => void;
   onCreate: () => void;
   language?: Language;
+  localFeatures: boolean;
 }) {
   const en = language === "en";
   return (
@@ -72,7 +74,7 @@ export function Library({
           ))}
         </div>
       )}
-      <DeviceSkills language={language} />
+      <DeviceSkills language={language} localFeatures={localFeatures} />
     </section>
   );
 }

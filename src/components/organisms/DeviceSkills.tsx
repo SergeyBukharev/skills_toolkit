@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { isStaticSite } from "../../lib/generate.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Field } from "../molecules/Field.tsx";
 import { Skeleton } from "../molecules/Feedback.tsx";
@@ -12,17 +11,17 @@ import type { Language } from "../../lib/preferences.ts";
 type InventorySource = "device" | "import";
 const pageSize = 30;
 
-export function DeviceSkills({ language = "ru" }: { language?: Language }) {
+export function DeviceSkills({ language = "ru", localFeatures }: { language?: Language; localFeatures: boolean }) {
   const en = language === "en";
   const [deviceInventory, setDeviceInventory] = useState<Inventory | null>(null);
   const [imported, setImported] = useState<ImportedInventory | null>(null);
   const [source, setSource] = useState<InventorySource>("device");
-  const [loading, setLoading] = useState(!isStaticSite);
+  const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState("");
   const [showCopies, setShowCopies] = useState(false);
   const [visible, setVisible] = useState(pageSize);
   useEffect(() => {
-    if (isStaticSite) return;
+    if (!localFeatures) return;
     const controller = new AbortController();
     fetch("/api/installed-skills", {
       signal: controller.signal,
@@ -36,10 +35,10 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
       })
       .catch(() => {})
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setLoaded(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [localFeatures]);
 
   function selectSource(next: InventorySource) {
     setSource(next);
@@ -48,7 +47,7 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
     setVisible(pageSize);
   }
 
-  const inventory = source === "import" ? imported?.inventory : deviceInventory;
+  const inventory = source === "import" ? imported?.inventory : localFeatures ? deviceInventory : null;
   const search = query.trim().toLocaleLowerCase(language);
   const installedCount =
     inventory?.skills.filter((skill) => skill.kind !== "other").length ?? 0;
@@ -79,13 +78,13 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
             selectSource("device");
           }}
         />
-        {loading && !inventory ? (
+        {localFeatures && !loaded && !inventory ? (
           <div role="status" aria-label={en ? "Loading local skills" : "Загрузка локальных скиллов"}>
             <Skeleton className="page-skeleton__line" />
           </div>
         ) : inventory ? (
           <div className="device-skills__inventory">
-            {deviceInventory && imported && (
+            {localFeatures && deviceInventory && imported && (
               <Segmented<InventorySource>
                 label={en ? "Skill list source" : "Источник списка скиллов"}
                 value={source}

@@ -1,78 +1,76 @@
-import {
-  ArrowUpRight,
-  BookOpen,
-  ChartNoAxesCombined,
-  ClipboardCheck,
-  FileText,
-  FlaskConical,
-  GitBranch,
-  Layers3,
-  Lightbulb,
-  ListChecks,
-  Megaphone,
-  MessageCircle,
-  Network,
-  PanelsTopLeft,
-  Repeat2,
-  ScanEye,
-  Search,
-  Target,
-  Timer,
-  Type,
-  UsersRound,
-  Workflow,
-  type LucideIcon,
-} from "lucide-react";
+import { animate } from "motion/mini";
+import type { FocusEvent, PointerEvent } from "react";
+import { coverArtwork } from "./cover-artwork.ts";
 import "./CatalogArt.css";
 
-const sectionIcons = [
-  Workflow, UsersRound, Network, Repeat2, Search, FlaskConical,
-  ChartNoAxesCombined, ListChecks, BookOpen,
-];
+const powerEasing: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const methodIcons: [RegExp, LucideIcon][] = [
-  [/marketing|message|aidas/, Megaphone],
-  [/editorial|typography|copy|text-edit/, Type],
-  [/interview|dialogue|feedback|check-in/, MessageCircle],
-  [/experimen|assumption-test|six-sigma/, FlaskConical],
-  [/audit|usability|heuristic|interface|ergonomic|ux-review|ux-laws|design-review/, ScanEye],
-  [/jobs-to-be-done|job-stor|problem|5w1h|goal|mission|feature-canvas|scope/, Target],
-  [/persona|team|leadership|facilitation|icebreaker|ownership|workplace/, UsersRound],
-  [/root-cause|five-why|tree|taxonom|branching|triz/, GitBranch],
-  [/ideation|brainstorm|creative|creativity|reframe|thinking-field/, Lightbulb],
-  [/component|palette|pattern|grid|design-kit|ui-kit|brand-system|prototype/, PanelsTopLeft],
-  [/map|blueprint|journey|diagram/, Network],
-  [/analytics|metrics|benchmark|data-informed|economics|growth|funnel/, ChartNoAxesCombined],
-  [/priorit|vote|backlog|check|assess|validation-board/, ClipboardCheck],
-  [/sprint|gantt|roadmap|delivery-batch|wip-limit|planning/, Timer],
-  [/flow|kanban|delivery|scaling|process/, Workflow],
-  [/cultur|organization|governance|structure|model/, Layers3],
-  [/evolution|transform|adapt|kaizen|cycle|circular/, Repeat2],
-  [/selection|choose|choice|review/, ListChecks],
-];
+export function playCover(container: HTMLElement) {
+  if (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    typeof Element.prototype.animate !== "function"
+  ) return;
+
+  const phosphor = container.querySelector<SVGSVGElement>(".catalog-art__phosphor");
+  const sweep = container.querySelector<HTMLElement>(".catalog-art__sweep");
+  if (!phosphor || !sweep) return;
+
+  animate(
+    phosphor,
+    {
+      transform: ["scale(1)", "scale(0.9, 1.06)", "scale(1.09, 0.98)", "scale(1)"],
+      opacity: [1, 0.68, 1, 1],
+    },
+    { duration: 0.4, ease: powerEasing },
+  );
+  animate(
+    sweep,
+    { transform: ["translateY(-105%)", "translateY(105%)"], opacity: [0, 0.45, 0] },
+    { duration: 0.52, ease: "easeOut" },
+  );
+}
+
+export function playCoverOnPointer(event: PointerEvent<HTMLButtonElement>) {
+  if (event.pointerType !== "touch") playCover(event.currentTarget);
+}
+
+export function playCoverOnFocus(event: FocusEvent<HTMLButtonElement>) {
+  if (event.currentTarget.matches(":focus-visible")) playCover(event.currentTarget);
+}
 
 export function CatalogArt({
+  title,
   kind,
   slug,
+  compact = false,
   large = false,
 }: {
+  title: string;
   kind: number;
   slug?: string;
+  compact?: boolean;
   large?: boolean;
 }) {
-  const sectionIcon = sectionIcons[kind] ?? BookOpen;
-  const Icon = slug
-    ? (methodIcons.find(([pattern]) => pattern.test(slug))?.[1] ?? FileText)
-    : sectionIcon;
-
+  const { mark, detail, angle } = coverArtwork(title, kind, slug);
+  const size = compact ? " catalog-art--compact" : large ? " catalog-art--large" : "";
   return (
-    <span
-      className={large ? "catalog-art catalog-art--large" : "catalog-art"}
-      data-kind={kind}
-      aria-hidden="true"
-    >
-      <Icon className="catalog-art__symbol" strokeWidth={1.7} />
-      {large && <ArrowUpRight className="catalog-art__corner" size={17} strokeWidth={1.45} />}
+    <span className={`catalog-art${size}`} aria-hidden="true">
+      <span className="catalog-art__sweep" />
+      <svg
+        className="catalog-art__phosphor"
+        viewBox="0 0 64 56"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        focusable="false"
+      >
+        <g transform={`rotate(${angle} 32 28)`}>
+          <g className="catalog-art__echo"><path d={mark} /><path d={detail} /></g>
+          <path className="catalog-art__mark" d={mark} />
+          <path className="catalog-art__detail" d={detail} />
+        </g>
+      </svg>
     </span>
   );
 }

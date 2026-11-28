@@ -1,0 +1,127 @@
+name: Verify Rust runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rust/**"
+      - "server/**"
+      - "shared/**"
+      - "src/**"
+      - "public/**"
+      - "package*.json"
+      - "vite.config.ts"
+      - "index.html"
+      - "404.html"
+      - "guide/**"
+      - "Dockerfile"
+      - "compose.yaml"
+      - ".dockerignore"
+      - ".github/workflows/rust-runtime.yml"
+  pull_request:
+    paths:
+      - "rust/**"
+      - "server/**"
+      - "shared/**"
+      - "src/**"
+      - "public/**"
+      - "package*.json"
+      - "vite.config.ts"
+      - "index.html"
+      - "404.html"
+      - "guide/**"
+      - "Dockerfile"
+      - "compose.yaml"
+      - ".dockerignore"
+      - ".github/workflows/rust-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: cargo test --locked --manifest-path rust/Cargo.toml
+      - run: cargo build --locked --manifest-path rust/Cargo.toml
+      - run: docker compose config --quiet
+      - name: Exercise the Rust gateway and Node worker over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin=http://127.0.0.1:4390
+          scratch=$(mktemp -d)
+          worker_pid=
+          gateway_pid=
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              cat "$scratch/worker.log" "$scratch/gateway.log" || true
+            fi
+            if [[ -n "$gateway_pid" ]]; then kill "$gateway_pid" 2>/dev/null || true; fi
+            if [[ -n "$worker_pid" ]]; then kill "$worker_pid" 2>/dev/null || true; fi
+            if [[ -n "$gateway_pid" ]]; then wait "$gateway_pid" 2>/dev/null || true; fi
+            if [[ -n "$worker_pid" ]]; then wait "$worker_pid" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+
+          WORKER_HOST=127.0.0.1 WORKER_PORT=4391 AI_API_KEY= \
+            node server/worker.ts >"$scratch/worker.log" 2>&1 &
+          worker_pid=$!
+          HOST=127.0.0.1 PORT=4390 SITE_URL="$origin" DIST_DIR=dist \
+            WORKER_URL=http://127.0.0.1:4391 LOCAL_FEATURES=false \
+            ./rust/target/debug/skills-toolkit-gateway >"$scratch/gateway.log" 2>&1 &
+          gateway_pid=$!
+
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 --max-time 2 \
+            -D "$scratch/health.headers" -o "$scratch/health" "$origin/api/health"
+          jq -e '.ok == true and .mode == "structured"' "$scratch/health"
+          tr -d '\r' <"$scratch/health.headers" | grep -ix 'x-toolkit-local: disabled'
+
+          curl -fsS --max-time 5 "$origin/" >"$scratch/home"
+          curl -fsS --max-time 5 "$origin/guide/" >"$scratch/guide"
+          grep -Fq '<h1' "$scratch/home"
+          grep -Fq '<h1' "$scratch/guide"
+          asset=$(sed -nE 's/.*src="(\/assets\/[^"]+\.js)".*/\1/p' "$scratch/home")
+          test -n "$asset"
+          curl -fsS --max-time 5 -D "$scratch/asset.headers" -o /dev/null "$origin$asset"
+          grep -i 'cache-control:.*immutable' "$scratch/asset.headers"
+
+          expect_status() {
+            expected=$1
+            shift
+            actual=$(curl -sS --max-time 5 -o "$scratch/error" -w '%{http_code}' "$@")
+            if [[ "$actual" != "$expected" ]]; then
+              printf 'Expected HTTP %s, got %s\n' "$expected" "$actual"
+              cat "$scratch/error"
+              return 1
+            fi
+          }
+          expect_status 403 -H 'Sec-Fetch-Site: same-origin' "$origin/api/product-skills"
+          expect_status 404 "$origin/not-a-page"
+          grep -Fq 'noindex' "$scratch/error"
+          expect_status 404 "$origin/api/unknown"
+          jq -e '.error | type == "string"' "$scratch/error"
+          expect_status 400 -H "Origin: $origin" -H 'Content-Type: application/json' \
+            --data-binary '{}' "$origin/api/generate"
+
+          curl -fsS --max-time 10 -H "Origin: $origin" \
+            -H 'Content-Type: application/json' -H 'Accept: application/x-ndjson' \
+            -D "$scratch/stream.headers" -o "$scratch/stream" \
+            --data-binary '{"topic":"Runtime smoke","manualText":"Write down the observation, explain its source, and ask the reviewer to verify the resulting instruction against the supplied material."}' \
+            "$origin/api/generate"
+          grep -i 'content-type: application/x-ndjson' "$scratch/stream.headers"
+          grep -i 'cache-control: no-store' "$scratch/stream.headers"
+          jq -es 'map(.type) == ["stage", "stage", "result"]
+            and map(select(.type == "stage") | .stage) == ["selecting", "assembling"]
+            and .[-1].package.pages[0].method == "manual"
+            and (.[-1].package.files["SKILL.md"] | contains("Runtime smoke"))' "$scratch/stream"

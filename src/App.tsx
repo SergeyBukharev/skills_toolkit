@@ -89,6 +89,7 @@ export default function App() {
   const [generatedId, setGeneratedId] = useState<string>();
   const [error, setError] = useState("");
   const [mode, setMode] = useState("structured");
+  const [localFeatures, setLocalFeatures] = useState<boolean | null>(isStaticSite ? false : null);
   const [upgrade, setUpgrade] = useState<"last-slot" | "full" | null>(null);
   const { language, theme, changeLanguage, changeTheme } = usePreferences();
   const en = language === "en";
@@ -98,11 +99,20 @@ export default function App() {
   const openingEditor = useRef(false);
 
   useEffect(() => {
+    const health = new AbortController();
     if (!isStaticSite) {
-      fetch("/api/health")
-        .then((r) => r.json())
-        .then((data) => setMode(data.mode))
-        .catch(() => {});
+      fetch("/api/health", { signal: health.signal })
+        .then(async (response) => {
+          if (!health.signal.aborted)
+            setLocalFeatures(response.headers.get("X-Toolkit-Local") === "enabled");
+          if (response.ok) {
+            const data = await response.json();
+            if (!health.signal.aborted && data?.mode === "ai") setMode("ai");
+          }
+        })
+        .catch(() => {
+          if (!health.signal.aborted) setLocalFeatures(false);
+        });
     }
     const handle = () => setPage(getPage());
     const pointerFocus = () => {
@@ -126,6 +136,7 @@ export default function App() {
       window.removeEventListener("hashchange", handle);
       window.removeEventListener("pointerdown", pointerFocus, true);
       window.removeEventListener("keydown", keyboardFocus, true);
+      health.abort();
       stopGamepad();
       controller.current?.abort();
     };
@@ -286,7 +297,7 @@ export default function App() {
       <header className="site-header">
         <Brand href={href("create")} language={language} route={page} />
         <nav aria-label={en ? "Main navigation" : "Основная навигация"}>
-          {destinations.filter(({ id }) => !isStaticSite || id !== "templates").map((item) => (
+          {destinations.filter(({ id }) => localFeatures || id !== "templates").map((item) => (
             <a
               href={href(item.id)}
               key={item.id}
@@ -382,11 +393,15 @@ export default function App() {
               </div>
             </>
           ) : page === "library" ? (
-            <Library items={library} onOpen={openPackage} onDelete={deletePackage} onCreate={() => navigate("create")} language={language} />
+            <Library items={library} onOpen={openPackage} onDelete={deletePackage} onCreate={() => navigate("create")} language={language} localFeatures={localFeatures === true} />
           ) : page === "templates" ? (
-            <ProductCatalog onOpen={openPackage} language={language} />
+            localFeatures === null ? (
+              <PageSkeleton label={en ? "Loading templates" : "Загружаем шаблоны"} />
+            ) : (
+              <ProductCatalog onOpen={openPackage} language={language} available={localFeatures} />
+            )
           ) : page === "guide" ? (
-            <Guide onCreate={() => navigate("create")} language={language} />
+            <Guide onCreate={() => navigate("create")} language={language} showTemplates={localFeatures === true} />
           ) : page === "terms" ? (
             <Terms language={language} />
           ) : (
@@ -395,7 +410,7 @@ export default function App() {
         </Suspense>
         </ScreenBoundary>
       </main>
-      <Footer language={language} showTemplates={!isStaticSite} />
+      <Footer language={language} showTemplates={localFeatures === true} />
       {upgrade && (
         <UpgradeDialog
           language={language}

@@ -25,39 +25,10 @@
   outline-offset: 2px;
 }
 .design-starter[aria-pressed="true"] { border-color: var(--accent-dark); }
-.design-starter__cover {
-  --starter-color: #71806a;
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-block-size: 2.6rem;
-  color: color-mix(in srgb, var(--starter-color), var(--ink) 45%);
-  background: color-mix(in srgb, var(--starter-color), var(--surface) 82%);
-  isolation: isolate;
-}
-.design-starter__cover[data-starter="Components"] { --starter-color: #937b69; }
-.design-starter__cover[data-starter="Typography"] { --starter-color: #69788a; }
-.design-starter__cover[data-starter="Grids"] { --starter-color: #a29872; }
-.design-starter__cover[data-starter="Palette"] { --starter-color: #a2776e; }
-.design-starter__cover[data-starter="Interaction"] { --starter-color: #838796; }
-.design-starter__cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, currentColor .5px, transparent .7px) center / 7px 7px;
-  opacity: .2;
-}
-.design-starter__glyph {
-  display: grid;
-  place-items: center;
-  inline-size: 30px;
-  block-size: 30px;
-  z-index: 1;
-  color: inherit;
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--starter-color), var(--line) 70%);
-  border-radius: 7px;
-  box-shadow: 0 2px 3px #100d091c;
+.design-starter .catalog-art {
+  aspect-ratio: auto;
+  block-size: 2.9rem;
+  border-radius: 7px 7px 0 0;
 }
 .design-starter__label {
   position: relative;
@@ -91,7 +62,10 @@
   border-radius: 8px;
   overflow: hidden;
 }
-.design-starter-selection .design-starter__cover { min-block-size: 3rem; }
+.design-starter-selection .catalog-art {
+  aspect-ratio: 1;
+  border-radius: 7px 0 0 7px;
+}
 .design-starter-selection small,
 .design-starter-selection strong {
   display: block;

@@ -45,6 +45,15 @@ test("device paths are only returned to the same-origin loopback UI", async () =
       },
     );
   try {
+    const healthUrl = `http://127.0.0.1:${port}/api/health`;
+    const health = await fetch(healthUrl);
+    assert.equal(health.headers.get("x-toolkit-local"), "enabled");
+    await health.json();
+    const forwardedHealth = await fetch(healthUrl, {
+      headers: { "X-Forwarded-Host": "workspace.example" },
+    });
+    assert.equal(forwardedHealth.headers.get("x-toolkit-local"), "disabled");
+    await forwardedHealth.json();
     assert.equal((await get("workspace.example", "same-origin")).status, 403);
     assert.equal((await get("localhost", "cross-site")).status, 403);
     assert.equal((await get("localhost")).status, 403);

@@ -1,6 +1,5 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { Button } from "../atoms/Button.tsx";
-import { isStaticSite } from "../../lib/generate.ts";
 import { GuideStepDiagram } from "./GuideStepDiagram.tsx";
 import "./Guide.css";
 
@@ -26,9 +25,9 @@ const copy = {
       "Отдельный исполнитель с заданной ролью. Например, основной агент пишет план проверки, а ревьюер сверяет выводы с источниками.",
     firstTask: "От ZIP до первой задачи",
     exportTitle: "Скачайте ZIP",
-    exportText: (
+    exportText: (showTemplates: boolean) => (
       <>
-        Создайте скилл{!isStaticSite && <> или откройте <a href={catalogLink}>шаблон</a></>}.
+        Создайте скилл{showTemplates && <> или откройте <a href={catalogLink}>шаблон</a></>}.
         Выберите Codex или Claude в меню «Для установки в» и нажмите «Скачать ZIP».
       </>
     ),
@@ -141,9 +140,9 @@ const copy = {
       "A separate agent with a specific role. Your main agent might plan a review while a subagent checks its findings against the sources.",
     firstTask: "From ZIP to first task",
     exportTitle: "Download the ZIP",
-    exportText: (
+    exportText: (showTemplates: boolean) => (
       <>
-        Create a skill{!isStaticSite && <> or open a <a href={catalogLink}>template</a></>}.
+        Create a skill{showTemplates && <> or open a <a href={catalogLink}>template</a></>}.
         Choose Codex or Claude under “Install in” and click “Download ZIP.”
       </>
     ),
@@ -243,15 +242,17 @@ const copy = {
 export function Guide({
   onCreate,
   language = "ru",
+  showTemplates,
 }: {
   onCreate: () => void;
   language?: keyof typeof copy;
+  showTemplates: boolean;
 }) {
   const text = copy[language];
   const name = language === "en" ? "<skill-name>" : "<имя-скилла>";
   const agentName = language === "en" ? "<agent-name>" : "<имя-агента>";
   const steps = [
-    { kind: "export", title: text.exportTitle, description: text.exportText },
+    { kind: "export", title: text.exportTitle, description: text.exportText(showTemplates) },
     { kind: "folder", title: text.installTitle, description: text.installText },
     { kind: "prompt", title: text.promptTitle, description: text.promptText },
   ] as const;
@@ -271,7 +272,7 @@ export function Guide({
               {text.create}
               <ArrowRight size={16} aria-hidden="true" />
             </Button>
-            {!isStaticSite && <a href={catalogLink}>{text.templates}</a>}
+            {showTemplates && <a href={catalogLink}>{text.templates}</a>}
           </div>
         </div>
         <dl className="install-guide__terms">
@@ -378,7 +379,7 @@ export function Guide({
       </section>
 
       <div className="install-guide__more">
-        {!isStaticSite && (
+        {showTemplates && (
           <section aria-labelledby="mega-skill-heading">
             <h2 id="mega-skill-heading">{text.megaTitle}</h2>
             <p>{text.megaInstall}</p>

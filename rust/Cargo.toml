@@ -1,0 +1,19 @@
+[package]
+name = "skills-toolkit-gateway"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+async-stream = "0.3"
+axum = "0.8"
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["stream"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower-http = { version = "0.6", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
