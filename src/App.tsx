@@ -9,7 +9,7 @@ import { feedbackIcons, Notice, PageSkeleton, type FeedbackTone } from "./compon
 import { Footer } from "./components/organisms/Footer.tsx";
 import { SourceForm } from "./components/organisms/SourceForm.tsx";
 import { SkillEditor } from "./components/organisms/SkillEditor.tsx";
-import { UpgradeDialog } from "./components/organisms/UpgradeDialog.tsx";
+import { UpgradeDialog, type UpgradeReason } from "./components/organisms/UpgradeDialog.tsx";
 import { example } from "./lib/example.ts";
 import { readLibrary, writeLibrary } from "./lib/storage.ts";
 import { FREE_SLOTS, libraryLimit } from "./lib/library-limit.ts";
@@ -91,7 +91,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState("structured");
   const [localFeatures, setLocalFeatures] = useState<boolean | null>(isStaticSite ? false : null);
-  const [upgrade, setUpgrade] = useState<"last-slot" | "full" | null>(null);
+  const [upgrade, setUpgrade] = useState<UpgradeReason | null>(null);
   const { language, theme, changeLanguage, changeTheme } = usePreferences();
   const en = language === "en";
   const header = useScrollHeader();
@@ -358,8 +358,8 @@ export default function App() {
               <section className="create-heading">
                 <h1>{en ? "Create a skill from a website or text" : "Скилл для ИИ-агента из сайта или текста"}</h1>
                 <p>{en
-                  ? "Paste a link or text. Skills Toolkit drafts your instructions and lists the sources. Review the result and download Markdown or a ZIP for Codex and Claude Code."
-                  : "Вставьте ссылку или текст. Skills Toolkit соберёт черновик инструкций и источники. Проверьте результат и скачайте Markdown или ZIP для Codex и Claude Code."}</p>
+                  ? "Paste a link or text. Download instructions and sources as Markdown or ZIP for Codex and Claude Code."
+                  : "Вставьте ссылку или текст. Скачайте инструкции и список источников в Markdown или ZIP для Codex и Claude Code."}</p>
               </section>
               <div className="workspace">
                 <SourceForm
@@ -400,7 +400,7 @@ export default function App() {
             localFeatures === null ? (
               <PageSkeleton label={en ? "Loading templates" : "Загружаем шаблоны"} />
             ) : (
-              <ProductCatalog onOpen={openPackage} language={language} available={localFeatures} />
+              <ProductCatalog onOpen={openPackage} onGetMega={() => setUpgrade("mega")} language={language} available={localFeatures} />
             )
           ) : page === "guide" ? (
             <Guide onCreate={() => navigate("create")} language={language} showTemplates={localFeatures === true} />
@@ -416,7 +416,7 @@ export default function App() {
       {upgrade && (
         <UpgradeDialog
           language={language}
-          lastSlot={upgrade === "last-slot"}
+          reason={upgrade}
           onClose={() => setUpgrade(null)}
           onLibrary={() => {
             setUpgrade(null);

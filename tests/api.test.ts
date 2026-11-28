@@ -3,6 +3,27 @@ import assert from "node:assert/strict";
 import { createApp } from "../server/app.ts";
 import type { AddressInfo } from "node:net";
 
+test("private MegaSkill package and download require paid access", async (context) => {
+  const server = createApp().listen(0, "127.0.0.1");
+  context.after(() => server.close());
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/product-skills`;
+
+  for (const path of ["mega", "mega-download", "%6dega", "ultra-mega-skill", "lean-agile-mindset"]) {
+    const response = await fetch(`${endpoint}/${path}`, {
+      headers: { "Sec-Fetch-Site": "same-origin" },
+    });
+    assert.equal(response.status, 402, path);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal(response.headers.get("Content-Disposition"), null);
+    assert.deepEqual(await response.json(), { error: "Мегаскилл доступен с Pro." });
+  }
+
+  const direct = await fetch(`${endpoint}/mega-download`);
+  assert.equal(direct.status, 403);
+  await direct.text();
+});
+
 test("API validates requests and generates a manual source package without network", async () => {
   const app = createApp();
   const server = app.listen(0, "127.0.0.1");

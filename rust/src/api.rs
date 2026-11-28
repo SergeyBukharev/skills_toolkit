@@ -49,22 +49,6 @@ pub(crate) fn routes(state: Gateway) -> Router<Gateway> {
                 Some("attachment; filename=\"product-thinking-skills.zip\""),
             ),
         )
-        .route(
-            "/product-skills/mega-download",
-            get_file(
-                "product-skills/lean-agile-mindset-skill.zip",
-                "Архив мегаскилла не найден.",
-                Some("attachment; filename=\"lean-agile-mindset-skill.zip\""),
-            ),
-        )
-        .route(
-            "/product-skills/mega",
-            get_file(
-                "product-skills/mega-package.json",
-                "Мегаскилл не найден.",
-                None,
-            ),
-        )
         .route("/product-skills/{slug}", get(package))
         .fallback(unknown)
         .layer(middleware::from_fn_with_state(state, check_origin))
@@ -326,6 +310,12 @@ async fn package(
         })
     {
         return StatusCode::NOT_FOUND.into_response();
+    }
+    if matches!(
+        slug.as_str(),
+        "mega" | "mega-download" | "ultra-mega-skill" | "lean-agile-mindset"
+    ) {
+        return error(StatusCode::PAYMENT_REQUIRED, "Мегаскилл доступен с Pro.");
     }
     local_file(
         &state

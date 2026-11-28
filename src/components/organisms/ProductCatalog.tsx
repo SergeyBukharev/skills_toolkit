@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Download, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Download, LockKeyhole, Search, X } from "lucide-react";
 import type {
   CatalogBranch,
   CatalogEntry,
@@ -70,10 +70,12 @@ function place(
 
 export function ProductCatalog({
   onOpen,
+  onGetMega,
   language = "ru",
   available = !isStaticSite,
 }: {
   onOpen: (skill: SkillPackage) => void;
+  onGetMega: () => void;
   language?: Language;
   available?: boolean;
 }) {
@@ -86,7 +88,7 @@ export function ProductCatalog({
   const [selectedSlug, setSelectedSlug] = useState("");
   const [preview, setPreview] = useState<TemplatePreview | null>(null);
   const [opening, setOpening] = useState("");
-  const [exporting, setExporting] = useState<"catalog" | "mega" | "">("");
+  const [exporting, setExporting] = useState(false);
   const request = useRef<AbortController | null>(null);
   const methods = useRef<HTMLHeadingElement>(null);
   const categories = useRef<HTMLHeadingElement>(null);
@@ -210,25 +212,19 @@ export function ProductCatalog({
     }
   }
 
-  async function exportSkills(archive: "catalog" | "mega") {
-    setExporting(archive);
+  async function exportSkills() {
+    setExporting(true);
     setActionError(null);
     try {
-      const path = archive === "catalog" ? "download" : "mega-download";
-      const response = await fetch(`${endpoint}/${path}`, {
+      const response = await fetch(`${endpoint}/download`, {
         mode: "same-origin",
       });
       if (!response.ok) throw new Error();
-      saveBlob(
-        await response.blob(),
-        archive === "catalog"
-          ? "product-thinking-skills.zip"
-          : "lean-agile-mindset-skill.zip",
-      );
+      saveBlob(await response.blob(), "product-thinking-skills.zip");
     } catch {
       setActionError({ operation: "download" });
     } finally {
-      setExporting("");
+      setExporting(false);
     }
   }
 
@@ -280,14 +276,27 @@ export function ProductCatalog({
         {available && catalog && (
           <Button
             type="button"
-            onClick={() => exportSkills("catalog")}
-            disabled={Boolean(exporting)}
+            onClick={exportSkills}
+            disabled={exporting}
           >
             <Download size={16} aria-hidden="true" />{" "}
-            {exporting === "catalog" ? (en ? "Preparing ZIP…" : "Готовим архив…") : (en ? "Download all templates" : "Скачать все шаблоны")}
+            {exporting ? (en ? "Preparing ZIP…" : "Готовим архив…") : (en ? "Download all templates" : "Скачать все шаблоны")}
           </Button>
         )}
       </header>
+      <section className="product-catalog__mega" aria-labelledby="catalog-collection">
+        <div className="product-catalog__collection">
+          <CatalogArt kind={8} title="Lean Agile Mindset" compact />
+          <div>
+            <h2 id="catalog-collection">Lean Agile Mindset</h2>
+            <p>{en ? "Every method in one Markdown file." : "Все методы в одном Markdown-файле."}</p>
+          </div>
+        </div>
+        <Button type="button" variant="primary" aria-haspopup="dialog" onClick={onGetMega}>
+          <LockKeyhole size={16} aria-hidden="true" />
+          {en ? "Get MegaSkill" : "Получить мегаскилл"}
+        </Button>
+      </section>
       {!available && (
         <Notice tone="info">
           {en ? "The templates are available in your locally installed Toolkit. " : "Шаблоны доступны в Toolkit, установленном на вашем компьютере. "}
@@ -307,36 +316,6 @@ export function ProductCatalog({
       )}
       {available && catalog && (
         <>
-          <section className="product-catalog__mega" aria-labelledby="catalog-collection">
-            <div className="product-catalog__collection">
-              <CatalogArt kind={8} title="Lean Agile Mindset" compact />
-              <div>
-                <h2 id="catalog-collection">Lean Agile Mindset</h2>
-                <p>
-                  {en
-                    ? `One skill with ${catalog.entries.length} methods. Give your agent a task and let it choose which method fits.`
-                    : `Один скилл с ${catalog.entries.length} методами. Опишите задачу, и агент подберёт подходящий метод.`}
-                </p>
-              </div>
-            </div>
-            <div className="product-catalog__actions">
-              <Button
-                type="button"
-                onClick={() => open("mega", "Lean Agile Mindset")}
-                disabled={Boolean(opening)}
-              >
-                {en ? "Open collection" : "Открыть набор"}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => exportSkills("mega")}
-                disabled={Boolean(exporting)}
-              >
-                <Download size={16} aria-hidden="true" />{" "}
-                {exporting === "mega" ? (en ? "Preparing ZIP…" : "Готовим архив…") : (en ? "Download collection" : "Скачать набор")}
-              </Button>
-            </div>
-          </section>
           <div className="product-catalog__filters">
             <Field label={en ? "Find a template" : "Найти шаблон"}>
               {(id) => (

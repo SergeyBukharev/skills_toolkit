@@ -53,33 +53,6 @@
   border-radius: 50%;
 }
 .design-starter[aria-pressed="true"] .design-starter__check { display: grid; }
-.design-starter-selection {
-  display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.design-starter-selection .catalog-art {
-  aspect-ratio: 1;
-  border-radius: 7px 0 0 7px;
-}
-.design-starter-selection small,
-.design-starter-selection strong {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.design-starter-selection small {
-  color: var(--muted);
-  font: 0.64rem/1.35 var(--mono);
-}
-.design-starter-selection strong {
-  color: var(--ink);
-  font-size: 0.79rem;
-  line-height: 1.45;
-}
 @media (hover: hover) {
   .design-starter:hover { border-color: var(--border-strong); }
 }

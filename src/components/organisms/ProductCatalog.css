@@ -53,13 +53,6 @@
 .product-catalog__mega h2 { margin: 0 0 0.23rem; font-size: 1rem; }
 .product-catalog__mega p { font-size: 0.86rem; }
 
-.product-catalog__actions {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
 .product-catalog__filters { max-inline-size: 32rem; }
 .product-catalog__filters .field { margin-block-end: 0.65rem; }
 .product-catalog__count { margin: 0.7rem 0 0.9rem; font-size: 0.875rem; }

@@ -75,16 +75,14 @@ const starters = [
 const copy = {
   ru: {
     label: "Шаблоны для дизайнеров",
-    selected: "Выбранный шаблон",
     help: "Как работают шаблоны",
-    instructions: "Шаблон заполнит поле «Что должен делать агент». Можно сразу отредактировать текст под свою задачу.",
+    instructions: "Шаблон заполнит поле «Что должен делать агент». Текст можно изменить.",
     close: "Закрыть подсказку о шаблонах",
   },
   en: {
     label: "Design templates",
-    selected: "Selected template",
     help: "How templates work",
-    instructions: "A template fills in “What should the agent do?” You can edit the text to fit your task.",
+    instructions: "A template fills in “What should the agent do?” You can edit the text.",
     close: "Close the template help",
   },
 };
@@ -134,15 +132,6 @@ export function DesignStarters({
           );
         })}
       </div>
-      {selected && (
-        <div className="design-starter-selection">
-          <CatalogArt title={selected[language].label} slug={selected.en.label} kind={selected.kind} compact />
-          <span>
-            <small>{t.selected}</small>
-            <strong>{selected[language].label}</strong>
-          </span>
-        </div>
-      )}
       <button className="hint-trigger" type="button" popoverTarget={helpId}>
         <CircleHelp size={16} aria-hidden="true" /> {t.help}
       </button>

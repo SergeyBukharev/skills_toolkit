@@ -30,8 +30,8 @@ export function Library({
         <div>
           <h1>{en ? "Saved skills" : "Сохранённые скиллы"}</h1>
           <p className="muted">{en
-            ? "Open a skill to edit or download it. This library is stored in this browser."
-            : "Откройте скилл, чтобы изменить или скачать его. Библиотека хранится в этом браузере."}</p>
+            ? "Skills are stored in this browser."
+            : "Скиллы хранятся в этом браузере."}</p>
         </div>
         <Button variant="primary" onClick={onCreate}>
           {en ? "Create a skill" : "Создать скилл"}

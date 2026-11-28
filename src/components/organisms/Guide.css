@@ -58,13 +58,6 @@
   gap: clamp(1.5rem, 5vw, 4.5rem);
 }
 
-.install-guide__intro > p {
-  max-inline-size: 35ch;
-  margin-block-end: 1.35rem;
-  color: var(--muted);
-  font-size: clamp(1rem, 2.3vw, 1.25rem);
-}
-
 .install-guide__actions {
   display: flex;
   flex-wrap: wrap;

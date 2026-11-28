@@ -61,7 +61,6 @@ const copy = {
     filesCount: "Файлы",
     sourcesCount: "Источники",
     characters: "Символы",
-    exampleStatus: "Пример для редактирования",
     warnings: "Ограничения поиска",
     manualSource: "Вставленный текст",
     exportTarget: "Для установки в",
@@ -99,7 +98,6 @@ const copy = {
     filesCount: "Files",
     sourcesCount: "Sources",
     characters: "Characters",
-    exampleStatus: "Example you can edit",
     warnings: "Research limitations",
     manualSource: "Pasted text",
     exportTarget: "Install in",
@@ -430,10 +428,7 @@ export function SkillEditor({
           {t.filesCount} · {Object.keys(pkg.files).length}
         </span>
         <span>
-          {pkg.mode === "example"
-            ? t.exampleStatus
-            : pkg.sourceNote ||
-              `${t.sourcesCount} ${pkg.pages.length} · ${t.characters} ${new Intl.NumberFormat(language).format(text.length)}`}
+          {pkg.sourceNote || `${t.characters} · ${new Intl.NumberFormat(language).format(text.length)}`}
         </span>
       </div>
       {pkg.warnings.length > 0 && (

@@ -1,51 +1,45 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Flame, RotateCcw } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Flame } from "lucide-react";
 import type { Language } from "../../lib/preferences.ts";
-import { Button } from "../atoms/Button.tsx";
-import type { BurnMark, FireRenderer } from "./terms-fire-shader.ts";
+import { createAsh } from "./terms-ash.ts";
+import { createBurnModel, type BurnPoint } from "./terms-burn-model.ts";
+import { createFireAudio } from "./terms-fire-audio.ts";
+import type { FireRenderer, TorchRenderer } from "./terms-fire-shader.ts";
 
 const copy = {
   ru: {
-    title: "Проба на копии",
-    ignite: "Зажечь",
-    replace: "Новый лист",
-    hint: "Удерживайте «Зажечь» или пробел. Мышью можно провести по листу с нажатой кнопкой.",
-    touchHint: "Удерживайте зажигалку или кнопку «Зажечь».",
-    note: "«Новый лист» уберёт след.",
-    glowing: "Зажигалка горит.",
-    charred: "Зажигалка погашена. На копии остался след.",
-    extinguished: "Зажигалка погашена.",
-    reset: "Демонстрационная копия восстановлена.",
+    demo: "Демонстрационная копия соглашения",
+    ignite: "Удерживайте, чтобы зажечь",
+    reset: "Новый лист",
+    lit: "Зажигалка горит.",
+    smolder: "Бумага продолжает гореть.",
+    spent: "Лист сгорел. Кнопка с огоньком восстановит копию.",
+    fresh: "Копия восстановлена.",
   },
   en: {
-    title: "Try it on a copy",
-    ignite: "Ignite",
-    replace: "Fresh sheet",
-    hint: "Hold Ignite or Space. With a mouse, you can press and move across the sheet.",
-    touchHint: "Hold the lighter or the Ignite button.",
-    note: "Select Fresh sheet to clear the mark.",
-    glowing: "Lighter lit.",
-    charred: "Lighter off. A burn mark remains on the copy.",
-    extinguished: "Lighter off.",
-    reset: "Demonstration copy restored.",
+    demo: "Demonstration copy of the terms",
+    ignite: "Hold to ignite",
+    reset: "Fresh sheet",
+    lit: "Lighter lit.",
+    smolder: "The paper is still burning.",
+    spent: "The sheet has burned. Use the flame button for a fresh copy.",
+    fresh: "Copy restored.",
   },
 };
 
-type Point = { x: number; y: number };
 type Activation = "stage" | "button" | "keyboard" | "pulse";
-const restingPoint = { x: 0.67, y: 0.62 };
-const stackLimit = 12;
-const maxRadius = 0.47;
-const renderScales = [1, 0.79, 0.62];
+type Status = "lit" | "smolder" | "spent" | "fresh";
+const restingPoint = { x: 0.62, y: 0.65 };
+const maximumFrame = 1 / 24;
 
 function Lighter() {
   return (
     <svg className="terms-fire__lighter" viewBox="0 0 68 118" fill="none" aria-hidden="true">
       <g className="terms-fire__flame">
         <path d="M34 61c-13 0-20-10-17-22 2-8 8-12 10-20 2 7 5 9 7 11 6-8 7-18 6-27 10 10 15 23 14 34-1 15-8 24-20 24Z" fill="#e95125" />
-        <path d="M35 58c-10 0-15-7-13-17 1-6 6-10 8-15 0 6 3 10 6 12 5-6 8-12 8-20 7 10 8 20 6 27-2 8-7 13-15 13Z" fill="#ff9a32" />
-        <path d="M35 57c-6 0-9-5-8-10 1-5 5-8 6-12 1 5 3 7 5 8 2-3 4-6 4-11 4 5 6 11 4 16-1 6-5 9-11 9Z" fill="#ffe39a" />
-        <path d="M35 57c-4 0-6-3-5-7 1-3 3-5 4-7 1 3 2 4 3 5l3-4c3 7 1 13-5 13Z" fill="#fff7d9" />
+        <path d="M35 58c-10 0-15-7-13-17 1-6 6-10 8-15 0 6 3 10 6 12 5-6 8-12 8-20 7 10 8 20 6 27-2 8-7 13-15 13Z" fill="#ffa842" />
+        <path d="M35 57c-6 0-9-5-8-10 1-5 5-8 6-12 1 5 3 7 5 8 2-3 4-6 4-11 4 5 6 11 4 16-1 6-5 9-11 9Z" fill="#fff3ba" />
+        <path d="M35 57c-4 0-6-3-5-7 1-3 3-5 4-7 1 3 2 4 3 5l3-4c3 7 1 13-5 13Z" fill="#d4f3ff" />
       </g>
       <path d="M16 74h36v17H16z" fill="#303436" />
       <path className="terms-fire__lid" d="M17 60h34a5 5 0 0 1 5 5v14H12V65a5 5 0 0 1 5-5Z" fill="#41474a" stroke="#252b2d" />
@@ -71,111 +65,159 @@ export function TermsFire({
   sections: { title: string; text: string }[];
 }) {
   const text = copy[language];
+  const clipId = useId();
+  const model = useMemo(createBurnModel, []);
+  const ash = useMemo(createAsh, []);
   const stage = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
+  const print = useRef<HTMLDivElement>(null);
+  const clip = useRef<SVGPathElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const igniteButton = useRef<HTMLButtonElement>(null);
-  const marks = useRef<BurnMark[]>([]);
-  const latestScar = useRef<BurnMark | null>(null);
-  const point = useRef<Point | null>(restingPoint);
-  const dimensions = useRef({ width: 1, height: 1 });
-  const renderer = useRef<FireRenderer | undefined>(undefined);
-  const requested = useRef(false);
-  const mounted = useRef(false);
+  const torchCanvas = useRef<HTMLCanvasElement>(null);
+  const ashCanvas = useRef<HTMLCanvasElement>(null);
+  const renderer = useRef<FireRenderer | null | undefined>(undefined);
+  const torch = useRef<TorchRenderer | null | undefined>(undefined);
+  const audio = useRef<ReturnType<typeof createFireAudio>>(undefined);
+  const point = useRef<BurnPoint | null>(restingPoint);
+  const dimensions = useRef({ x: 0, y: 0, width: 1, height: 1, stageWidth: 1, stageHeight: 1 });
   const activation = useRef<Activation | null>(null);
   const pointerId = useRef<number | null>(null);
+  const buttonHeld = useRef(false);
   const reduced = useRef(false);
-  const raf = useRef(0);
-  const lastDraw = useRef(0);
-  const frameBudget = useRef({ previous: 0, nextDraw: 0, time: 0, samples: 0, scale: 0, reducedRate: false });
+  const startTime = useRef(0);
+  const run = useRef({ frame: 0, last: 0, frameCount: 0, frameTime: 0, scale: 1, maskProgress: -1 });
   const pulse = useRef(0);
+  const completeReported = useRef(false);
+  const ensureGraphics = useRef<() => void>(() => {});
   const [lit, setLit] = useState(false);
-  const [hasBurn, setHasBurn] = useState(false);
-  const [status, setStatus] = useState<"glowing" | "charred" | "extinguished" | "reset">();
+  const [spent, setSpent] = useState(false);
+  const [status, setStatus] = useState<Status>();
 
-  function paint(setFallback = false) {
+  function intensity(now: number) {
+    if (!activation.current || !point.current) return 0;
+    return 0.14 + 0.86 * (1 - Math.exp(-(now - startTime.current) / 1150));
+  }
+
+  function updateClip(force = false) {
+    if (!clip.current) return;
+    const { width, height, pixels, progress, complete } = model;
+    const step = Math.floor(progress * 55);
+    if (!force && step === run.current.maskProgress) return;
+    run.current.maskProgress = step;
+    if (complete) {
+      clip.current.setAttribute("d", "M0 0Z");
+      return;
+    }
+    if (progress === 0) {
+      clip.current.setAttribute("d", "M0 0H1V1H0Z");
+      return;
+    }
+
+    let path = "";
+    for (let y = 0; y < height; y += 1) {
+      let first = -1;
+      for (let x = 0; x <= width; x += 1) {
+        const intact = x < width && pixels[(y * width + x) * 4] < 210;
+        if (intact && first === -1) first = x;
+        if (!intact && first !== -1) {
+          path += "M" + (first / width).toFixed(4) + " " + (y / height).toFixed(4)
+            + "H" + (x / width).toFixed(4) + "V" + ((y + 1) / height + 0.0005).toFixed(4)
+            + "H" + (first / width).toFixed(4) + "Z";
+          first = -1;
+        }
+      }
+    }
+    clip.current.setAttribute("d", path || "M0 0Z");
+  }
+
+  function draw(now: number, forceMask = false) {
+    const strength = intensity(now);
     if (!reduced.current) {
-      renderer.current?.draw(
-        marks.current,
-        activation.current ? point.current : null,
-        lastDraw.current * 0.001,
-      );
+      renderer.current?.draw(model, now * 0.001);
+      torch.current?.draw(now * 0.001, strength);
+      if (ashCanvas.current) ash.draw(ashCanvas.current);
+      stage.current?.style.setProperty("--turbo", strength.toFixed(3));
     }
-    const latest = latestScar.current;
-    if (latest && paper.current && (setFallback || reduced.current || canvas.current?.dataset.ready !== "true")) {
-      paper.current.style.setProperty("--scar-x", `${latest.x * 100}%`);
-      paper.current.style.setProperty("--scar-y", `${latest.y * 100}%`);
-      paper.current.style.setProperty("--scar-r", `${latest.radius * dimensions.current.height}px`);
-    }
+    if (!reduced.current || forceMask || model.complete) updateClip(forceMask);
   }
 
   function measure() {
-    if (!paper.current) return;
-    dimensions.current = {
-      width: Math.max(1, paper.current.clientWidth),
-      height: Math.max(1, paper.current.clientHeight),
+    const sheet = paper.current;
+    const scene = stage.current;
+    if (!sheet || !scene) return;
+    const size = dimensions.current = {
+      x: sheet.offsetLeft, y: sheet.offsetTop,
+      width: Math.max(1, sheet.clientWidth), height: Math.max(1, sheet.clientHeight),
+      stageWidth: Math.max(1, scene.clientWidth), stageHeight: Math.max(1, scene.clientHeight),
     };
-    if (stage.current) {
-      stage.current.style.setProperty("--park-x", `${paper.current.offsetLeft + dimensions.current.width * restingPoint.x}px`);
-      stage.current.style.setProperty("--park-y", `${paper.current.offsetTop + dimensions.current.height * restingPoint.y}px`);
+    scene.style.setProperty("--park-x", (size.x + size.width * restingPoint.x) + "px");
+    scene.style.setProperty("--park-y", (size.y + size.height * restingPoint.y) + "px");
+    renderer.current?.resize(size.width, size.height);
+    const jet = torchCanvas.current;
+    if (jet) torch.current?.resize(jet.clientWidth, jet.clientHeight);
+    const dust = ashCanvas.current;
+    if (dust) {
+      const width = Math.max(1, Math.round(size.stageWidth / 1.75));
+      const height = Math.max(1, Math.round(size.stageHeight / 1.75));
+      if (dust.width !== width) dust.width = width;
+      if (dust.height !== height) dust.height = height;
     }
-    renderer.current?.resize(dimensions.current.width, dimensions.current.height);
-    paint();
+    draw(performance.now(), true);
   }
 
-  function mark(amount: number) {
-    const contact = point.current;
-    if (!contact) return;
-    const aspect = dimensions.current.width / dimensions.current.height;
-    let nearest: BurnMark | undefined;
-    let distance = Infinity;
-    for (const scar of marks.current) {
-      const gap = Math.hypot((scar.x - contact.x) * aspect, scar.y - contact.y);
-      if (gap < distance) {
-        nearest = scar;
-        distance = gap;
-      }
-    }
-    if (!nearest || (distance > 0.10 && marks.current.length < stackLimit)) {
-      if (!marks.current.length) setHasBurn(true);
-      nearest = { ...contact, radius: 0.018 };
-      marks.current.push(nearest);
-    }
-    nearest.radius = Math.min(maxRadius, nearest.radius + amount);
-    latestScar.current = nearest;
+  function schedule() {
+    if (run.current.frame || document.hidden || (!activation.current && !model.active && !ash.active)) return;
+    run.current.last = performance.now();
+    run.current.frame = requestAnimationFrame(tick);
   }
 
   function tick(now: number) {
-    if (!activation.current) return;
-    const budget = frameBudget.current;
-    const webglReady = canvas.current?.dataset.ready === "true";
-    if (renderer.current && webglReady && budget.previous > 0 && !budget.reducedRate) {
-      budget.samples += 1;
-      budget.time += Math.min(60, now - budget.previous);
-      if (budget.samples === 20) {
-        const average = budget.time / budget.samples;
-        if (average > 20 && budget.scale < renderScales.length - 1) {
-          budget.scale += 1;
-          renderer.current.setScale(renderScales[budget.scale]);
-        } else if (average > 26) {
-          budget.reducedRate = true;
+    const loop = run.current;
+    loop.frame = 0;
+    if (document.hidden) return;
+    const elapsed = Math.max(0.001, (now - loop.last) / 1000);
+    if (elapsed < 1 / 68) {
+      loop.frame = requestAnimationFrame(tick);
+      return;
+    }
+    loop.last = now;
+    const delta = Math.min(maximumFrame, elapsed);
+    const power = intensity(now);
+    if (power > 0 && point.current) model.ignite(point.current);
+    model.step(delta, power);
+
+    if (!reduced.current) {
+      const ember = model.sampleEmber();
+      const size = dimensions.current;
+      ash.step(delta, ember ? {
+        x: (size.x + ember.x * size.width) / size.stageWidth,
+        y: (size.y + ember.y * size.height) / size.stageHeight,
+      } : undefined, power);
+      if (renderer.current && loop.scale > 0.68) {
+        loop.frameCount += 1;
+        loop.frameTime += elapsed;
+        if (loop.frameCount === 24) {
+          if (loop.frameTime / loop.frameCount > 0.026) {
+            loop.scale *= 0.8;
+            renderer.current.setScale(loop.scale);
+          }
+          loop.frameCount = 0;
+          loop.frameTime = 0;
         }
-        budget.samples = 0;
-        budget.time = 0;
       }
     }
-    budget.previous = now;
-    const drawInterval = budget.reducedRate || !webglReady ? 1_000 / 30 : 0;
-    if (!drawInterval || now + 0.8 >= budget.nextDraw) {
-      const elapsed = Math.min(50, now - lastDraw.current);
-      lastDraw.current = now;
-      budget.nextDraw = Math.max(budget.nextDraw + drawInterval, now);
-      if (point.current) {
-        mark(elapsed * 0.00023);
-        paint();
-      }
+
+    if (model.complete && !completeReported.current) {
+      completeReported.current = true;
+      if (stage.current) stage.current.dataset.tracking = "false";
+      setSpent(true);
+      if (!activation.current) setStatus("spent");
     }
-    raf.current = requestAnimationFrame(tick);
+    audio.current?.update(power, model.active ? 0.52 + model.progress * (model.complete ? -0.2 : 0.23) : 0);
+    draw(now);
+
+    if (activation.current || model.active || ash.active) loop.frame = requestAnimationFrame(tick);
+    else audio.current?.silence();
   }
 
   function stop() {
@@ -183,108 +225,140 @@ export function TermsFire({
     activation.current = null;
     pointerId.current = null;
     if (stage.current) stage.current.dataset.drawing = "false";
-    cancelAnimationFrame(raf.current);
     window.clearTimeout(pulse.current);
     setLit(false);
-    setStatus(marks.current.length ? "charred" : "extinguished");
-    paint(true);
+    setStatus(model.complete ? "spent" : "smolder");
+    audio.current?.release();
+    draw(performance.now());
+    schedule();
   }
 
   function start(kind: Activation) {
-    if (activation.current) return false;
+    if (activation.current || model.complete) return false;
     activation.current = kind;
     if (stage.current) stage.current.dataset.drawing = String(kind === "stage");
     if (kind !== "stage") {
       point.current = restingPoint;
       if (stage.current) stage.current.dataset.tracking = "false";
     }
+    if (point.current) model.ignite(point.current);
+    startTime.current = performance.now();
     setLit(true);
-    setStatus("glowing");
-    lastDraw.current = performance.now();
-    frameBudget.current.previous = 0;
-    frameBudget.current.nextDraw = lastDraw.current;
-    frameBudget.current.samples = 0;
-    frameBudget.current.time = 0;
-    mark(reduced.current ? 0.15 : 0.024);
-    paint();
-    if (!reduced.current) {
-      raf.current = requestAnimationFrame(tick);
-      if (!requested.current) {
-        requested.current = true;
-        void import("./terms-fire-shader.ts").then(({ createFireRenderer }) => {
-          if (!mounted.current || !canvas.current) return;
-          renderer.current = createFireRenderer(canvas.current);
-          measure();
-        }).catch(() => {
-          // CSS shows the scorch if the optional renderer cannot load.
-        });
-      }
-    }
+    setStatus("lit");
+    audio.current ??= createFireAudio();
+    audio.current?.strike();
+    ensureGraphics.current();
+    schedule();
     return true;
   }
 
   useEffect(() => {
+    let alive = true;
+    let loading = false;
+    const scene = stage.current;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const load = () => {
+      if (loading || reduced.current) return;
+      loading = true;
+      void import("./terms-fire-shader.ts").then(({ createFireRenderer, createTorchRenderer }) => {
+        if (!alive || !canvas.current || !torchCanvas.current || !print.current) return;
+        renderer.current = createFireRenderer(canvas.current, print.current);
+        torch.current = createTorchRenderer(torchCanvas.current);
+        measure();
+      }).catch(() => {
+        // The original print and SVG lighter remain visible if WebGL fails.
+      });
+    };
+    ensureGraphics.current = load;
     const updateMotion = () => {
       reduced.current = preference.matches;
-      if (reduced.current) stop();
-      paint();
+      if (preference.matches) {
+        if (scene) scene.dataset.tracking = "false";
+        ash.reset();
+        if (ashCanvas.current) ash.draw(ashCanvas.current);
+        draw(performance.now(), true);
+      } else {
+        load();
+        measure();
+      }
     };
-    const stopIfHidden = () => {
-      if (document.hidden) stop();
+    reduced.current = preference.matches;
+    const pause = () => {
+      stop();
+      if (document.hidden) {
+        cancelAnimationFrame(run.current.frame);
+        run.current.frame = 0;
+        audio.current?.silence();
+      }
     };
-    mounted.current = true;
-    updateMotion();
-    measure();
+    const visibility = () => {
+      if (document.hidden) pause();
+      else if (model.active || ash.active) {
+        audio.current?.wake();
+        schedule();
+      }
+    };
     const resize = new ResizeObserver(measure);
+    const intersection = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) load();
+    }, { rootMargin: "100px" });
+    if (scene) {
+      resize.observe(scene);
+      intersection.observe(scene);
+    }
     if (paper.current) resize.observe(paper.current);
+    measure();
     preference.addEventListener("change", updateMotion);
-    window.addEventListener("blur", stop);
-    document.addEventListener("visibilitychange", stopIfHidden);
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
-      mounted.current = false;
+      alive = false;
       activation.current = null;
-      requested.current = false;
-      cancelAnimationFrame(raf.current);
+      ensureGraphics.current = () => {};
+      cancelAnimationFrame(run.current.frame);
+      run.current.frame = 0;
       window.clearTimeout(pulse.current);
       renderer.current?.dispose();
+      torch.current?.dispose();
+      audio.current?.dispose();
       renderer.current = undefined;
+      torch.current = undefined;
+      audio.current = undefined;
       resize.disconnect();
+      intersection.disconnect();
       preference.removeEventListener("change", updateMotion);
-      window.removeEventListener("blur", stop);
-      document.removeEventListener("visibilitychange", stopIfHidden);
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", visibility);
     };
   }, []);
 
+  useEffect(() => {
+    renderer.current?.refreshPrint();
+    draw(performance.now(), true);
+  }, [documentTitle, sections]);
+
   function follow(event: PointerEvent<HTMLDivElement>) {
-    if (
-      event.pointerType !== "mouse" ||
-      (activation.current && activation.current !== "stage")
-    ) return;
+    if (event.pointerType !== "mouse" || model.complete || (activation.current && activation.current !== "stage")) return;
     const sheet = paper.current?.getBoundingClientRect();
     if (!sheet) return;
-    const paperX = (event.clientX - sheet.left) / sheet.width;
-    const paperY = (event.clientY - sheet.top) / sheet.height;
-    const inside = paperX >= 0 && paperY >= 0 && paperX <= 1 && paperY <= 1;
-    const wasOnPaper = Boolean(point.current);
-    point.current = inside ? { x: paperX, y: paperY } : null;
-    const tracking = String(inside && !reduced.current);
-    if (event.currentTarget.dataset.tracking !== tracking) event.currentTarget.dataset.tracking = tracking;
-    if (!inside) {
-      if (wasOnPaper && activation.current === "stage") paint();
-      return;
+    const x = (event.clientX - sheet.left) / sheet.width;
+    const y = (event.clientY - sheet.top) / sheet.height;
+    const inside = x >= 0 && y >= 0 && x <= 1 && y <= 1;
+    point.current = inside ? { x, y } : null;
+    event.currentTarget.dataset.tracking = String(inside && !reduced.current);
+    if (inside && !reduced.current) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      event.currentTarget.style.setProperty("--torch-x", (event.clientX - bounds.left) + "px");
+      event.currentTarget.style.setProperty("--torch-y", (event.clientY - bounds.top) + "px");
     }
-    if (reduced.current) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--torch-x", `${event.clientX - bounds.left}px`);
-    event.currentTarget.style.setProperty("--torch-y", `${event.clientY - bounds.top}px`);
   }
 
   function hold(event: PointerEvent<HTMLElement>, kind: "stage" | "button") {
-    if (event.button !== 0 || !event.isPrimary || !start(kind)) return;
-    if (event.currentTarget !== igniteButton.current) event.preventDefault();
+    if (event.button !== 0 || !event.isPrimary || !start(kind)) return false;
+    if (kind === "stage") event.preventDefault();
     pointerId.current = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
+    return true;
   }
 
   function release(event: PointerEvent<HTMLElement>) {
@@ -292,31 +366,32 @@ export function TermsFire({
   }
 
   function reset() {
-    marks.current = [];
-    latestScar.current = null;
     stop();
-    setHasBurn(false);
-    setStatus("reset");
-    paint();
-    igniteButton.current?.focus({ preventScroll: true });
+    cancelAnimationFrame(run.current.frame);
+    run.current.frame = 0;
+    model.reset();
+    ash.reset();
+    completeReported.current = false;
+    setSpent(false);
+    setStatus("fresh");
+    draw(performance.now(), true);
+    audio.current?.silence();
   }
 
+  const resetAvailable = spent && !lit;
+  const label = resetAvailable ? text.reset : text.ignite;
   return (
-    <section className="terms-fire" aria-labelledby="terms-fire-heading">
-      <h2 id="terms-fire-heading">{text.title}</h2>
+    <section className="terms-fire" aria-label={text.demo}>
       <div
         className="terms-fire__stage"
         ref={stage}
         data-lit={lit}
-        data-burned={hasBurn}
+        data-spent={spent}
         aria-hidden="true"
         onPointerMove={follow}
         onPointerLeave={() => {
           if (stage.current) stage.current.dataset.tracking = "false";
-          if (activation.current === "stage") {
-            point.current = null;
-            paint();
-          }
+          if (activation.current === "stage") point.current = null;
         }}
         onPointerDown={(event) => {
           if (event.pointerType !== "mouse") return;
@@ -332,25 +407,35 @@ export function TermsFire({
           if (activation.current === "stage") stop();
         }}
       >
-        <div className="terms-fire__paper" ref={paper} aria-hidden="true">
-          <div className="terms-fire__print">
-            <span>Skills Toolkit</span>
-            <strong>{documentTitle}</strong>
-            {sections.map((section) => <p key={section.title}>{section.text}</p>)}
+        <svg width="0" height="0" className="terms-fire__clip">
+          <defs>
+            <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+              <path ref={clip} d="M0 0H1V1H0Z" />
+            </clipPath>
+          </defs>
+        </svg>
+        <div className="terms-fire__paper" ref={paper}>
+          <div className="terms-fire__face" style={{ clipPath: "url(#" + clipId + ")" }}>
+            <div className="terms-fire__print" ref={print}>
+              <span>Skills Toolkit</span>
+              <strong>{documentTitle}</strong>
+              {sections.map((section) => <p key={section.title}>{section.text}</p>)}
+            </div>
           </div>
-          <div className="terms-fire__scorch" />
           <canvas className="terms-fire__shader" ref={canvas} />
         </div>
+        <canvas className="terms-fire__ash" ref={ashCanvas} />
         <div
           className="terms-fire__torch"
           onPointerDown={(event) => {
-            if (event.pointerType === "touch") hold(event, "button");
+            if (event.pointerType !== "mouse") hold(event, "button");
           }}
           onPointerUp={release}
           onPointerCancel={release}
           onLostPointerCapture={release}
           onContextMenu={(event) => { if (activation.current === "button") event.preventDefault(); }}
         >
+          <canvas className="terms-fire__torch-shader" ref={torchCanvas} />
           <Lighter />
           <span className="terms-fire__grab" />
         </div>
@@ -358,46 +443,40 @@ export function TermsFire({
       <div className="terms-fire__controls">
         <button
           type="button"
-          ref={igniteButton}
-          className="button button--primary terms-fire__ignite"
+          className={`button terms-fire__ignite${resetAvailable ? "" : " button--primary"}`}
           data-lit={lit}
-          aria-describedby="terms-fire-hint"
-          onPointerDown={(event) => hold(event, "button")}
+          data-reset={resetAvailable}
+          aria-label={label}
+          title={label}
+          onPointerDown={(event) => { buttonHeld.current = hold(event, "button"); }}
           onPointerUp={release}
           onPointerCancel={release}
           onLostPointerCapture={release}
-          onContextMenu={(event) => { if (activation.current === "button") event.preventDefault(); }}
+          onContextMenu={(event) => event.preventDefault()}
           onBlur={() => { if (activation.current === "keyboard") stop(); }}
           onKeyDown={(event) => {
             if (event.key === "Escape") stop();
-            if (event.key !== " ") return;
+            if (event.key !== " " || resetAvailable) return;
             event.preventDefault();
             if (!event.repeat) start("keyboard");
           }}
           onKeyUp={(event) => {
-            if (event.key !== " ") return;
+            if (event.key !== " " || activation.current !== "keyboard") return;
             event.preventDefault();
-            if (activation.current === "keyboard") stop();
+            stop();
           }}
           onClick={(event) => {
-            if (event.detail === 0 && start("pulse")) {
-              pulse.current = window.setTimeout(stop, reduced.current ? 60 : 650);
+            if (event.detail > 0 && buttonHeld.current) {
+              buttonHeld.current = false;
+              return;
             }
+            if (model.complete) reset();
+            else if (event.detail === 0 && start("pulse")) pulse.current = window.setTimeout(stop, 450);
           }}
         >
-          <Flame size={17} aria-hidden="true" />
-          {text.ignite}
+          <Flame size={20} aria-hidden="true" />
         </button>
-        <Button type="button" disabled={!hasBurn} onClick={reset}>
-          <RotateCcw size={15} aria-hidden="true" />
-          {text.replace}
-        </Button>
       </div>
-      <p className="terms-fire__hint" id="terms-fire-hint">
-        <span className="terms-fire__mouse-hint">{text.hint}</span>
-        <span className="terms-fire__touch-hint">{text.touchHint}</span>{" "}
-        {text.note}
-      </p>
       <span className="terms-fire__sr-status" role="status">{status && text[status]}</span>
     </section>
   );

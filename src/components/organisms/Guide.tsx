@@ -8,8 +8,6 @@ const catalogLink = "#templates";
 const copy = {
   ru: {
     title: "Как установить скилл",
-    intro:
-      "Скачайте скилл, добавьте его в проект и дайте агенту первую задачу.",
     create: "Открыть конструктор",
     templates: "Выбрать шаблон",
     skillLabel: "Скилл",
@@ -73,12 +71,12 @@ const copy = {
     example: "Пример запроса в Codex",
     examplePrompt:
       "Изучи таймлайн сбоя и предложи три возможные причины. Для каждой укажи, что её подтверждает и чего пока не хватает.",
-    megaTitle: "Как начать с Lean Agile Mindset",
+    megaTitle: "Установка Lean Agile Mindset",
     megaInstall: (
       <>
-        Если вы ещё выбираете метод, откройте{" "}
-        <a href={catalogLink}>«Шаблоны»</a> и нажмите «Скачать набор».
-        Откройте <code>README.md</code> и перенесите папку{" "}
+        В <a href={catalogLink}>«Шаблонах»</a> нажмите «Получить мегаскилл»,
+        чтобы узнать условия доступа. Получив архив, откройте{" "}
+        <code>README.md</code> и перенесите папку{" "}
         <code>lean-agile-mindset</code> целиком в каталог скиллов вашей платформы.
         Встроенный указатель помогает агенту подобрать инструкции.
       </>
@@ -92,7 +90,7 @@ const copy = {
       </>
     ),
     megaAlternatives:
-      "Если вам нужен один метод, откройте его в редакторе и скачайте ZIP. Кнопка «Скачать все шаблоны» выгружает коллекцию.",
+      "Отдельные методы можно открыть в редакторе и скачать в ZIP.",
     agentTitle: "Создание скилла для субагента",
     agentSetup: (
       <>
@@ -123,8 +121,6 @@ const copy = {
   },
   en: {
     title: "How to install a skill",
-    intro:
-      "Download a skill, add it to your project, and give your agent a first task.",
     create: "Open the builder",
     templates: "Choose a template",
     skillLabel: "Skill",
@@ -188,12 +184,11 @@ const copy = {
     example: "A first prompt in Codex",
     examplePrompt:
       "Review the incident timeline and suggest three possible causes. For each one, explain what supports it and what evidence we still need.",
-    megaTitle: "Get started with Lean Agile Mindset",
+    megaTitle: "Install Lean Agile Mindset",
     megaInstall: (
       <>
-        If you’re still choosing a method, open{" "}
-        <a href={catalogLink}>Templates</a> and select “Download collection.”
-        Open <code>README.md</code> and move the entire{" "}
+        Select “Get MegaSkill” in <a href={catalogLink}>Templates</a> for access details.
+        Once you have the archive, open <code>README.md</code> and move the entire{" "}
         <code>lean-agile-mindset</code> folder to your platform’s skills
         directory. Its index helps the agent pick the right instructions.
       </>
@@ -206,7 +201,7 @@ const copy = {
       </>
     ),
     megaAlternatives:
-      "If you need one method, open it in the editor and download its ZIP. “Download all templates” exports the collection.",
+      "You can open individual methods in the editor and download them as a ZIP.",
     agentTitle: "Create a skill for a subagent",
     agentSetup: (
       <>
@@ -264,9 +259,8 @@ export function Guide({
       lang={language}
     >
       <header className="install-guide__header">
-        <div className="install-guide__intro">
+        <div>
           <h1 id="install-heading">{text.title}</h1>
-          <p>{text.intro}</p>
           <div className="install-guide__actions">
             <Button variant="primary" onClick={onCreate}>
               {text.create}

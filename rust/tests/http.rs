@@ -128,6 +128,68 @@ async fn local_inventory_requires_a_local_same_origin_browser() {
 }
 
 #[tokio::test]
+async fn mega_skill_routes_require_payment_even_when_bundle_files_exist() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = settings(dir.path());
+    let catalog = config.local_dir.join("product-skills");
+    std::fs::create_dir_all(catalog.join("packages")).unwrap();
+    for path in [
+        "mega-package.json",
+        "lean-agile-mindset-skill.zip",
+        "packages/ultra-mega-skill.json",
+        "packages/lean-agile-mindset.json",
+    ] {
+        std::fs::write(catalog.join(path), "premium fixture").unwrap();
+    }
+    std::fs::write(catalog.join("product-thinking-skills.zip"), "free archive").unwrap();
+    let app = router(config).await.unwrap();
+    let same_origin = |path: &str| {
+        let mut req = request(path);
+        req.headers_mut()
+            .insert("sec-fetch-site", "same-origin".parse().unwrap());
+        req.extensions_mut()
+            .insert(ConnectInfo("127.0.0.1:2345".parse::<SocketAddr>().unwrap()));
+        req
+    };
+
+    for path in [
+        "mega",
+        "mega-download",
+        "%6dega",
+        "ultra-mega-skill",
+        "lean-agile-mindset",
+    ] {
+        let response = app
+            .clone()
+            .oneshot(same_origin(&format!("/api/product-skills/{path}")))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::PAYMENT_REQUIRED, "{path}");
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert!(!response.headers().contains_key(header::CONTENT_DISPOSITION));
+        let data = to_bytes(response.into_body(), 512).await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&data).unwrap();
+        assert_eq!(body["error"], "Мегаскилл доступен с Pro.");
+    }
+
+    let free_archive = app
+        .clone()
+        .oneshot(same_origin("/api/product-skills/download"))
+        .await
+        .unwrap();
+    assert_eq!(free_archive.status(), StatusCode::OK);
+    assert_eq!(
+        to_bytes(free_archive.into_body(), 512).await.unwrap(),
+        "free archive"
+    );
+    let direct = app
+        .oneshot(request("/api/product-skills/mega-download"))
+        .await
+        .unwrap();
+    assert_eq!(direct.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
 async fn health_preserves_worker_mode_and_exposes_local_capability() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let dir = tempfile::tempdir().unwrap();

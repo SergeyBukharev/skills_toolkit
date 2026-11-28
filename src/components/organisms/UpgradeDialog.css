@@ -2,11 +2,11 @@
   width: min(32rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
-  border: 1px solid #62615a;
+  border: 1px solid var(--line);
   border-radius: 13px;
-  background: #f7f6f0;
-  color: #232520;
-  box-shadow: 0 18px 65px #12130d55;
+  background: var(--surface-float);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
   overscroll-behavior: contain;
 }
 .upgrade-dialog::backdrop {
@@ -69,7 +69,7 @@
 }
 .upgrade-dialog__body p {
   margin: 0 0 1rem;
-  color: #55574e;
+  color: var(--muted);
 }
 .upgrade-dialog__meter {
   font: 0.75rem/1.4 var(--mono);
@@ -78,7 +78,7 @@
 .upgrade-dialog__body small {
   display: block;
   margin-top: 1rem;
-  color: #64665c;
+  color: var(--muted);
 }
 .upgrade-dialog__actions {
   display: flex;

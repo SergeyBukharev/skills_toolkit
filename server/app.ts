@@ -12,6 +12,7 @@ const inventoryFile = new URL(
 const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const localAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 const catalogFolder = new URL("../.local/product-skills/", import.meta.url);
+const premiumSlugs = new Set(["mega", "mega-download", "ultra-mega-skill", "lean-agile-mindset"]);
 
 function localFeatures(req: express.Request) {
   return process.env.LOCAL_FEATURES !== "false" &&
@@ -85,31 +86,6 @@ export function createApp(
       res.status(404).json({ error: "Архив каталога не найден." });
     }
   });
-  app.get(
-    "/api/product-skills/mega-download",
-    localRequest,
-    async (_req, res) => {
-      try {
-        const archive = await readFile(
-          new URL("lean-agile-mindset-skill.zip", catalogFolder),
-        );
-        res.attachment("lean-agile-mindset-skill.zip").send(archive);
-      } catch {
-        res.status(404).json({ error: "Архив мегаскилла не найден." });
-      }
-    },
-  );
-  app.get("/api/product-skills/mega", localRequest, async (_req, res) => {
-    try {
-      res
-        .type("json")
-        .send(
-          await readFile(new URL("mega-package.json", catalogFolder), "utf8"),
-        );
-    } catch {
-      res.status(404).json({ error: "Мегаскилл не найден." });
-    }
-  });
   app.get("/api/product-skills/:slug", localRequest, async (req, res) => {
     const slug = req.params.slug;
     if (
@@ -118,6 +94,10 @@ export function createApp(
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
     ) {
       res.sendStatus(404);
+      return;
+    }
+    if (premiumSlugs.has(slug)) {
+      res.status(402).json({ error: "Мегаскилл доступен с Pro." });
       return;
     }
     try {

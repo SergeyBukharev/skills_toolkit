@@ -36,14 +36,13 @@ const messages = {
     topic: "Название скилла (необязательно)",
     topicPlaceholder: "Например, проверка навигации",
     focus: "Что должен делать агент",
-    focusHint: "Опишите задачу, которую хотите поручать агенту.",
     focusPlaceholder: "Например, проверять навигацию по правилам из памятки",
     designStarters: "Шаблоны для дизайнеров",
     sourceMode: "Материал для скилла",
     useUrl: "По ссылке",
     useText: "Вставить текст",
     sourceText: "Исходный текст",
-    sourceTextHint: "От 80 символов. Можно вставить заметку, памятку или фрагмент страницы.",
+    sourceTextHint: "От 80 символов. Подойдёт заметка, памятка или фрагмент страницы.",
     sourceTextPlaceholder: "Вставьте материал, на который должен опираться агент",
     sourceTextMissing: "Вставьте текст страницы.",
     sourceTextTooShort: "Вставьте не меньше 80 символов исходного текста.",
@@ -83,7 +82,6 @@ const messages = {
     topic: "Skill name (optional)",
     topicPlaceholder: "For example, navigation review",
     focus: "What should the agent do?",
-    focusHint: "Describe the task you want the agent to repeat.",
     focusPlaceholder: "For example, review navigation using the rules in this guide",
     designStarters: "Design templates",
     sourceMode: "Material for the skill",
@@ -333,14 +331,10 @@ export function SourceForm({
               />
             )}
           </Field>
-          <Field
-            label={t.focus}
-            hint={t.focusHint}
-          >
-            {(id, hintId) => (
+          <Field label={t.focus}>
+            {(id) => (
               <textarea
                 id={id}
-                aria-describedby={hintId}
                 name="focus"
                 data-dictation="default"
                 rows={3}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Files, X } from "lucide-react";
 import { Button } from "../atoms/Button.tsx";
 import { FREE_SLOTS } from "../../lib/library-limit.ts";
@@ -95,26 +95,39 @@ function AccessPass() {
   );
 }
 
+export type UpgradeReason = "last-slot" | "full" | "mega";
+const upgradeTitles = {
+  "last-slot": { ru: "Десятый скилл сохранён", en: "Tenth skill saved" },
+  full: { ru: "Библиотека заполнена", en: "Library is full" },
+  mega: { ru: "Мегаскилл доступен с Pro", en: "MegaSkill requires Pro" },
+};
+
 export function UpgradeDialog({
-  lastSlot,
+  reason,
   onClose,
   onLibrary,
   language = "ru",
 }: {
-  lastSlot: boolean;
+  reason: UpgradeReason;
   onClose: () => void;
   onLibrary: () => void;
   language?: Language;
 }) {
   const en = language === "en";
+  const mega = reason === "mega";
+  const lastSlot = reason === "last-slot";
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const description = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
+    const opener = document.activeElement;
     if (element && !element.open) element.showModal();
     return () => {
       if (element?.open) element.close();
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, []);
   return (
@@ -137,36 +150,49 @@ export function UpgradeDialog({
           <button
             type="button"
             className="icon-button"
-            aria-label={en ? "Close plan dialog" : "Закрыть окно тарифа"}
+            aria-label={en ? "Close Pro dialog" : "Закрыть окно Pro"}
             onClick={onClose}
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="upgrade-dialog__body">
-          <p className="upgrade-dialog__meter">
-            {en ? "Free library" : "Бесплатная библиотека"} · {FREE_SLOTS} {en ? "of" : "из"} {FREE_SLOTS}
-          </p>
-          <h2 id={title}>
-            {lastSlot ? (en ? "Tenth skill saved" : "Десятый скилл сохранён") : (en ? "Library is full" : "Библиотека заполнена")}
-          </h2>
-          <Notice id={description} className="upgrade-dialog__notice" tone={lastSlot ? "info" : "warning"}>
-            {en ? `${FREE_SLOTS} free slots used. Free a slot or download this skill.` : `Заняты все ${FREE_SLOTS} бесплатных мест. Освободите место или скачайте скилл.`}
-          </Notice>
+          {!mega && (
+            <p className="upgrade-dialog__meter">
+              {en ? "Free library" : "Бесплатная библиотека"} · {FREE_SLOTS} {en ? "of" : "из"} {FREE_SLOTS}
+            </p>
+          )}
+          <h2 id={title}>{upgradeTitles[reason][language]}</h2>
+          {!mega && (
+            <Notice id={description} className="upgrade-dialog__notice" tone={lastSlot ? "info" : "warning"}>
+              {en ? `${FREE_SLOTS} free slots used. Free a slot or download this skill.` : `Заняты все ${FREE_SLOTS} бесплатных мест. Освободите место или скачайте скилл.`}
+            </Notice>
+          )}
           <div className="upgrade-dialog__offer">
             <Files size={20} aria-hidden="true" />
             <div>
               <strong>UltraMegaSkill.md</strong>
-              <p>{en ? "Pro includes all skills from every category in one Markdown file for Codex, Claude Code, and other agents." : "Покупка Pro включает все скиллы из каждой категории в одном Markdown-файле для Codex, Claude Code и других агентов."}</p>
+              <p>{en ? "Every method in one file for Codex, Claude Code, and other agents." : "Все методы в одном файле для Codex, Claude Code и других агентов."}</p>
             </div>
           </div>
+          {mega && (
+            <Notice id={description} className="upgrade-dialog__notice" tone="info">
+              {en ? "Purchases are currently unavailable." : "Покупка пока недоступна."}
+            </Notice>
+          )}
           <div className="upgrade-dialog__actions">
-            <Button variant="primary" onClick={onLibrary}>
-              {en ? "Open library" : "Открыть библиотеку"}
-            </Button>
-            <Button onClick={onClose}>{en ? "Back to editor" : "К редактору"}</Button>
+            {mega ? (
+              <Button onClick={onClose}>{en ? "Back to templates" : "К шаблонам"}</Button>
+            ) : (
+              <>
+                <Button variant="primary" onClick={onLibrary}>
+                  {en ? "Open library" : "Открыть библиотеку"}
+                </Button>
+                <Button onClick={onClose}>{en ? "Back to editor" : "К редактору"}</Button>
+              </>
+            )}
           </div>
-          <small>{en ? "Pro purchases are currently unavailable." : "Покупка Pro пока недоступна."}</small>
+          {!mega && <small>{en ? "Pro purchases are currently unavailable." : "Покупка Pro пока недоступна."}</small>}
         </div>
       </div>
     </dialog>

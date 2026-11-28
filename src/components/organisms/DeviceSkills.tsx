@@ -99,10 +99,10 @@ export function DeviceSkills({ language = "ru", localFeatures }: { language?: La
               <p className="device-skills__metadata">
                 {source === "import"
                   ? (en ? "Snapshot from" : "Снимок от")
-                  : (en ? "Agent folders · scanned" : "В каталогах агентов · список от")} {scannedAt.toLocaleDateString(language)}
+                  : (en ? "Scanned" : "Сканирование от")} {scannedAt.toLocaleDateString(language)}
               </p>
             )}
-            {inventory.skills.length > 0 && <Field label={en ? "Search the skill list" : "Поиск по списку скиллов"}>
+            {inventory.skills.length > 0 && <Field label={en ? "Search skills" : "Поиск скиллов"}>
               {(id) => (
                 <div className="input-icon">
                   <Search size={16} aria-hidden="true" />
@@ -128,7 +128,7 @@ export function DeviceSkills({ language = "ru", localFeatures }: { language?: La
                     setVisible(pageSize);
                   }}
                 />
-                {en ? "Include copies and other local files" : "Включить копии и другие локальные файлы"} ({otherCount})
+                {en ? "Show copies and other files" : "Показать копии и другие файлы"} ({otherCount})
               </label>
             )}
             {matches.length ? (
