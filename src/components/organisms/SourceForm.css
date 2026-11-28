@@ -1,6 +1,6 @@
 .source-panel .field :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--tone-error);
-  scroll-margin-block-start: 5rem;
+  scroll-margin-block-start: calc(var(--site-header-height, 0px) + 0.75rem);
 }
 
 .source-panel .field :is(input, textarea)[aria-invalid="true"]:focus {
@@ -40,29 +40,82 @@
 }
 .source-panel .manual-source {
   display: grid;
-  gap: 0.7rem;
-  margin-block: 0 0.2rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  margin-block: 0 0.8rem;
+}
+.source-panel .manual-source > :is(.field, .segmented) {
+  margin: 0;
 }
 .source-panel .manual-source > p {
   color: var(--muted);
   font-size: 0.8125rem;
-  margin: 0 0 0.2rem;
+  margin: 0;
 }
 
-:root[data-theme="dark"] .source-panel .example-link {
+.source-panel .input-icon > svg {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.source-panel .example-link {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0.4rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin: 0;
+  border-radius: 4px;
   color: var(--muted);
+  line-height: 1.4;
 }
 
-:root[data-theme="dark"] .source-panel .example-link:is(:hover, :focus-visible) {
+.source-panel .example-link:is(:hover, :focus-visible) {
   color: var(--accent-dark);
+}
+
+.source-panel .form-fields :is(input, textarea),
+.source-panel .form-fields .segmented button {
+  min-inline-size: 0;
+}
+
+.source-panel .form-fields .segmented button {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.source-panel .form-disclosure > summary {
+  padding-inline-end: 0.25rem;
+  border-radius: 4px;
+}
+
+.source-panel .form-disclosure__label {
+  min-inline-size: 0;
+  margin-inline-start: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.source-panel .form-disclosure__value {
+  max-inline-size: 45%;
+  overflow-wrap: anywhere;
+}
+
+.source-panel__action {
+  position: relative;
+  isolation: isolate;
 }
 
 .source-panel .generate-button {
   isolation: isolate;
   position: relative;
   overflow: hidden;
+  white-space: normal;
+  text-wrap: balance;
   background-image: linear-gradient(165deg, #ffffff20 0%, transparent 55%);
 }
+
 .source-panel .generate-button::after {
   content: "";
   position: absolute;
@@ -72,6 +125,84 @@
   transform: translateX(-110%);
   pointer-events: none;
 }
+
+.source-panel__sparks {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .source-panel__sparks {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .source-panel__sparks > span {
+    position: absolute;
+    inset-block-start: var(--spark-top, 4px);
+    inset-inline-start: var(--spark-left, 12%);
+    inline-size: var(--spark-size, 3px);
+    block-size: var(--spark-size, 3px);
+    border-radius: 50%;
+    background: #ffe2c4;
+    box-shadow: 0 0 5px #dc593ba6;
+    opacity: 0;
+  }
+
+  .source-panel__action[data-visible]:not(:has(:focus-visible)) .source-panel__sparks > span {
+    animation: source-spark-release 4.6s var(--spark-delay, 0ms) ease-out infinite;
+  }
+
+  .source-panel__sparks > span:nth-child(2) {
+    --spark-left: 19%;
+    --spark-size: 2px;
+    --spark-delay: 260ms;
+    --spark-x: 3px;
+    --spark-y: -11px;
+  }
+
+  .source-panel__sparks > span:nth-child(3) {
+    --spark-left: 87%;
+    --spark-delay: 460ms;
+    --spark-x: 5px;
+  }
+
+  .source-panel__sparks > span:nth-child(4) {
+    --spark-top: calc(100% - 6px);
+    --spark-left: 8%;
+    --spark-delay: 180ms;
+    --spark-x: -5px;
+    --spark-y: 10px;
+  }
+
+  .source-panel__sparks > span:nth-child(5) {
+    --spark-top: calc(100% - 7px);
+    --spark-left: 92%;
+    --spark-size: 2px;
+    --spark-delay: 570ms;
+    --spark-x: 8px;
+    --spark-y: 11px;
+  }
+
+  .source-panel__sparks > span:nth-child(6) {
+    --spark-left: 94%;
+    --spark-size: 2px;
+    --spark-delay: 780ms;
+    --spark-x: 4px;
+    --spark-y: -9px;
+  }
+}
+
+@keyframes source-spark-release {
+  0% { opacity: 0; transform: scale(0.55); }
+  6% { opacity: 0.86; }
+  23%, 100% {
+    opacity: 0;
+    transform: translate(var(--spark-x, -5px), var(--spark-y, -10px)) scale(0.35);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .source-panel .generate-button:hover:not(:disabled)::after {
     transform: translateX(110%);

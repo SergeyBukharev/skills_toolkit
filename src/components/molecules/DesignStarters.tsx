@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { CircleHelp, Check, X } from "lucide-react";
-import { CatalogArt, playCover, playCoverOnFocus, playCoverOnPointer } from "./CatalogArt.tsx";
+import { CatalogArt, playCover, playCoverOnFocus, playCoverOnPointer, playCoverOnTouch } from "./CatalogArt.tsx";
+import { CardCue } from "./CardCue.tsx";
 import "./DesignStarters.css";
 
 const starters = [
@@ -115,6 +116,7 @@ export function DesignStarters({
               key={starter.en.label}
               aria-pressed={selected === starter}
               onPointerEnter={playCoverOnPointer}
+              onPointerDown={playCoverOnTouch}
               onFocus={playCoverOnFocus}
               onClick={(event) => {
                 if (event.detail > 0) playCover(event.currentTarget);
@@ -124,9 +126,7 @@ export function DesignStarters({
               <CatalogArt title={label} slug={starter.en.label} kind={starter.kind} compact />
               <span className="design-starter__label">
                 {label}
-                <span className="design-starter__check" aria-hidden="true">
-                  <Check size={13} />
-                </span>
+                <CardCue className="design-starter__check" size={17} fallback={<Check size={13} />} />
               </span>
             </button>
           );

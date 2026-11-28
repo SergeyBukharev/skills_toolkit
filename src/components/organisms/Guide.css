@@ -118,7 +118,10 @@
 .install-guide__illustration {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
   min-block-size: 6.9rem;
   aspect-ratio: 2.15;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
@@ -336,14 +339,6 @@
 
 .install-guide__details summary::-webkit-details-marker {
   display: none;
-}
-
-.install-guide__details summary svg {
-  color: var(--muted);
-}
-
-.install-guide__details[open] summary svg {
-  transform: rotate(180deg);
 }
 
 .install-guide__details :is(p, ul) {

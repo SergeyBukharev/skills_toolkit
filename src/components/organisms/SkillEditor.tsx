@@ -25,6 +25,7 @@ import { Button } from "../atoms/Button.tsx";
 import { Badge } from "../atoms/Badge.tsx";
 import { Notice, Skeleton } from "../molecules/Feedback.tsx";
 import { VoiceControl } from "../molecules/VoiceControl.tsx";
+import { SelectMenu } from "../molecules/SelectMenu.tsx";
 import { BuildProgress } from "../molecules/BuildProgress.tsx";
 import { downloadMarkdown, downloadPackage } from "../../lib/download.ts";
 import { englishResearchWarning } from "../../lib/generation-feedback.ts";
@@ -162,6 +163,16 @@ export function SkillEditor({
   const panelId = `${editorId}-panel`;
   const selected = pkg.files[path] === undefined ? "SKILL.md" : path;
   const text = pkg.files[selected];
+  const fileOptions = Object.keys(pkg.files).map((file) => ({
+    value: file,
+    label: file,
+    searchText: file.split("/").at(-1),
+  }));
+  const exportOptions: { value: Target; label: string }[] = [
+    { value: "codex", label: "Codex" },
+    { value: "claude", label: "Claude" },
+    { value: "generic", label: t.generic },
+  ];
   const activeTab = views.indexOf(view);
   const copied = copyFeedback?.file === selected;
 
@@ -264,20 +275,16 @@ export function SkillEditor({
         </Badge>
       </div>
       <div className="editor-toolbar">
-        <div className="file-picker">
-          <FileCode2 size={17} aria-hidden="true" />
-          <select
-            aria-label={t.file}
-            value={selected}
-            onChange={(e) => setPath(e.target.value)}
-          >
-            {Object.keys(pkg.files).map((file) => (
-              <option key={file} value={file}>
-                {file}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectMenu
+          className="editor-file-select"
+          label={t.file}
+          value={selected}
+          options={fileOptions}
+          onChange={setPath}
+          icon={<FileCode2 size={17} aria-hidden="true" />}
+          monospace
+          menuWidth={420}
+        />
         <div className="editor-copy">
           <button
             className="icon-button editor-copy__button"
@@ -418,16 +425,16 @@ export function SkillEditor({
             ))}
           </div>
         )}
-        <div className="editor-voice">
-          <VoiceControl disabled={busy} prepareField={editForDictation} language={language} />
-        </div>
+      </div>
+      <div className="editor-voice">
+        <VoiceControl disabled={busy} prepareField={editForDictation} language={language} />
       </div>
       <div className="editor-status">
         <span>
           <Braces size={14} aria-hidden="true" />
-          {t.filesCount} · {Object.keys(pkg.files).length}
+          {t.filesCount} · {fileOptions.length}
         </span>
-        <span>
+        <span title={pkg.sourceNote || undefined}>
           {pkg.sourceNote || `${t.characters} · ${new Intl.NumberFormat(language).format(text.length)}`}
         </span>
       </div>
@@ -466,15 +473,13 @@ export function SkillEditor({
       <div className="export-row">
         <div className="export-format">
           <label htmlFor="export-target">{t.exportTarget}</label>
-          <select
+          <SelectMenu
             id="export-target"
+            label={t.exportTarget}
             value={target}
-            onChange={(e) => setTarget(e.target.value as Target)}
-          >
-            <option value="codex">Codex</option>
-            <option value="claude">Claude</option>
-            <option value="generic">{t.generic}</option>
-          </select>
+            options={exportOptions}
+            onChange={setTarget}
+          />
         </div>
         <Button
           variant="ghost"

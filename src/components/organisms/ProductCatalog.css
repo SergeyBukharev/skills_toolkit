@@ -111,7 +111,7 @@
 .catalog-category > .catalog-art,
 .catalog-method > .catalog-art { grid-column: 1 / -1; }
 
-.catalog-category > span:not(.catalog-art) { padding: 0.08rem 0 0.25rem 0.22rem; }
+.catalog-category > span:not(.catalog-art, .card-cue) { padding: 0.08rem 0 0.25rem 0.22rem; }
 
 .catalog-category strong,
 .catalog-category small,
@@ -355,7 +355,9 @@ dialog.catalog-preview::backdrop { background: #101019a6; }
   }
 
   .catalog-method > .catalog-art { grid-column: 1; aspect-ratio: 1.46; }
-  .catalog-method__arrow { display: none; }
+  .catalog-method { position: relative; }
+  .catalog-method__arrow { position: absolute; inset: 0.8rem auto auto 0.8rem; margin: 0; }
+  .catalog-method__arrow .card-cue__fallback { visibility: hidden; }
 
   .catalog-category {
     padding: 0.53rem;

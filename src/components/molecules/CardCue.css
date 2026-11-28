@@ -1,0 +1,23 @@
+.card-cue {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  pointer-events: none;
+}
+.card-cue__fallback,
+.card-cue__fallback svg { display: block; }
+.card-cue[data-playing] .card-cue__fallback { opacity: 0; }
+.card-cue__canvas {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 28px;
+  block-size: 28px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+.card-cue[data-playing] .card-cue__canvas { opacity: 1; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .card-cue__canvas { display: none; }
+  .card-cue[data-playing] .card-cue__fallback { opacity: 1; }
+}

@@ -121,7 +121,7 @@ details > summary::after { background: currentColor; transition: transform var(-
 :root[data-theme="dark"] :is(.editor-toolbar,.editor-status,.segmented,.editor-viewbar .segmented,.design-starters button,.library-meter,.badge,.voice-control__key kbd) {
   background: var(--control); color: var(--muted); border-color: var(--line); box-shadow: none;
 }
-:root[data-theme="dark"] :is(.segmented button,.design-starters button,.file-picker,.export-format,.icon-button,.depth-selector label span,.voice-control__key) {
+:root[data-theme="dark"] :is(.segmented button,.design-starters button,.export-format,.icon-button,.depth-selector label span,.voice-control__key) {
   color: var(--ink);
 }
 :root[data-theme="dark"] :is(.editor-voice .voice-control__key,.depth-selector label span,.button--secondary) {

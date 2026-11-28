@@ -81,6 +81,13 @@ export function installGamepadNavigation(onBack: () => void) {
     editing = null;
   }
 
+  function handleComboboxKey(key: string) {
+    const active = document.activeElement;
+    if (!active?.matches('[role="combobox"][aria-expanded="true"]')) return false;
+    active.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    return true;
+  }
+
   function move(direction: Direction) {
     if (editing) {
       const step = direction === "up" || direction === "left" ? -1 : 1;
@@ -93,6 +100,7 @@ export function installGamepadNavigation(onBack: () => void) {
       }
       return;
     }
+    if (handleComboboxKey(direction === "down" || direction === "right" ? "ArrowDown" : "ArrowUp")) return;
     const overlay = getActiveOverlay();
     const items = focusable(overlay ?? document);
     const origin = document.activeElement;
@@ -108,6 +116,7 @@ export function installGamepadNavigation(onBack: () => void) {
   }
 
   function confirm() {
+    if (handleComboboxKey("Enter")) return;
     const active = document.activeElement;
     if (active instanceof HTMLSelectElement) {
       if (editing) stopEditing();
@@ -124,6 +133,7 @@ export function installGamepadNavigation(onBack: () => void) {
       stopEditing();
       return;
     }
+    if (handleComboboxKey("Escape")) return;
     const overlay = getActiveOverlay();
     if (overlay instanceof HTMLDialogElement) {
       if (typeof overlay.requestClose === "function") overlay.requestClose();

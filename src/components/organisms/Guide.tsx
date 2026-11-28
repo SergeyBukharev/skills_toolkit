@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "../atoms/Button.tsx";
 import { GuideStepDiagram } from "./GuideStepDiagram.tsx";
 import "./Guide.css";
@@ -392,7 +392,6 @@ export function Guide({
         <details className="install-guide__details">
           <summary>
             {text.globalTitle}
-            <ChevronDown size={18} aria-hidden="true" />
           </summary>
           <p>{text.globalIntro}</p>
           <ul>
@@ -409,7 +408,6 @@ export function Guide({
         <details className="install-guide__details">
           <summary>
             {text.readErrorTitle}
-            <ChevronDown size={18} aria-hidden="true" />
           </summary>
           <p>{text.readErrorText}</p>
         </details>

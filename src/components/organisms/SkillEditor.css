@@ -51,6 +51,7 @@
 
 .editor-copy {
   position: relative;
+  flex: 0 0 auto;
 }
 
 .editor-copy__button {
@@ -120,12 +121,69 @@
   line-height: 1.45;
 }
 
+.result-panel .editor-status > span:first-child { flex: none; }
+
+.result-panel .editor-status > span:last-child {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+}
+
 .result-panel .result-warnings {
   color: var(--tone-warning);
 }
 
-:root[data-theme="dark"] .export-format select {
+.result-panel .editor-toolbar .editor-file-select {
+  flex: 0 1 auto;
   color: var(--muted);
+}
+
+.result-panel .editor { grid-template-rows: minmax(0, 1fr); }
+
+.result-panel .editor-voice {
+  border-inline: 1px solid var(--line);
+  border-block-end: 1px solid var(--line);
+}
+
+.editor-voice .voice-control {
+  display: grid;
+  flex: 0 1 min(100%, 19rem);
+  justify-items: center;
+  min-inline-size: 0;
+  gap: 6px;
+}
+
+.result-panel .editor-voice .voice-control__feedback {
+  position: static;
+  inset: auto;
+  inline-size: 100%;
+  max-inline-size: none;
+  translate: none;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.editor-voice .voice-control__feedback[inert] { display: none; }
+.editor-voice .voice-control__feedback > div { min-inline-size: 0; }
+
+.result-panel .export-row {
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+.result-panel .export-format {
+  flex: 1 1 9rem;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  gap: 0 0.1rem;
+}
+
+.result-panel .export-row > .button {
+  min-block-size: 44px;
+  margin-inline-start: auto;
 }
 
 @media (hover: hover) and (pointer: fine) {

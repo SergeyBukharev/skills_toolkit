@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Download, LockKeyhole, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, LockKeyhole, Search, X } from "lucide-react";
 import type {
   CatalogBranch,
   CatalogEntry,
   SkillPackage,
 } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
+import { CardCue } from "../molecules/CardCue.tsx";
 import { Field } from "../molecules/Field.tsx";
-import { CatalogArt, playCover, playCoverOnFocus, playCoverOnPointer } from "../molecules/CatalogArt.tsx";
+import { CatalogArt, playCover, playCoverOnFocus, playCoverOnPointer, playCoverOnTouch } from "../molecules/CatalogArt.tsx";
 import { Notice, PageSkeleton } from "../molecules/Feedback.tsx";
 import { isStaticSite } from "../../lib/generate.ts";
 import { saveBlob } from "../../lib/download.ts";
@@ -237,6 +238,7 @@ export function ProductCatalog({
               type="button"
               className="catalog-method"
               onPointerEnter={playCoverOnPointer}
+              onPointerDown={playCoverOnTouch}
               onFocus={playCoverOnFocus}
               onClick={(event) => selectTemplate(entry, kind, event.currentTarget)}
               disabled={Boolean(opening)}
@@ -254,7 +256,7 @@ export function ProductCatalog({
                 <strong lang="ru">{entry.title}</strong>
                 <small className="catalog-method__description" lang="ru">{entry.description}</small>
               </span>
-              <ChevronRight className="catalog-method__arrow" size={17} aria-hidden="true" />
+              <CardCue className="catalog-method__arrow" size={17} />
             </button>
           </li>
         ))}
@@ -356,6 +358,7 @@ export function ProductCatalog({
                         type="button"
                         className="catalog-category"
                         onPointerEnter={playCoverOnPointer}
+                        onPointerDown={playCoverOnTouch}
                         onFocus={playCoverOnFocus}
                         onClick={(event) => {
                           if (event.detail > 0) playCover(event.currentTarget);
@@ -369,7 +372,7 @@ export function ProductCatalog({
                           <small>{methodCount(count, language)}</small>
                           {hint && <span className="catalog-category__hint">{hint}</span>}
                         </span>
-                        <ChevronRight size={15} className="catalog-category__arrow" aria-hidden="true" />
+                        <CardCue className="catalog-category__arrow" size={15} />
                       </button>
                     </li>
                   );
@@ -479,7 +482,7 @@ export function ProductCatalog({
                 onClick={() => open(preview.slug, preview.title)}
               >
                 {opening ? (en ? "Opening…" : "Открываем…") : (en ? "Open in editor" : "Открыть в редакторе")}
-                <ArrowRight size={16} aria-hidden="true" />
+                <CardCue size={16} fallback={<ArrowRight size={16} />} />
               </Button>
             </div>
           </div>

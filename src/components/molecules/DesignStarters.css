@@ -41,7 +41,6 @@
   overflow-wrap: anywhere;
 }
 .design-starter__check {
-  display: none;
   position: absolute;
   inset: auto 0.25rem calc(100% + 0.28rem) auto;
   place-items: center;
@@ -49,10 +48,10 @@
   block-size: 17px;
   z-index: 2;
   color: var(--accent-dark);
-  background: var(--surface);
   border-radius: 50%;
 }
-.design-starter[aria-pressed="true"] .design-starter__check { display: grid; }
+.design-starter[aria-pressed="true"] .design-starter__check { background: var(--surface); }
+.design-starter[aria-pressed="false"] .design-starter__check .card-cue__fallback { visibility: hidden; }
 @media (hover: hover) {
   .design-starter:hover { border-color: var(--border-strong); }
 }

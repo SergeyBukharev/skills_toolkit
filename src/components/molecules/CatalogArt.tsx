@@ -1,11 +1,13 @@
 import { animate } from "motion/mini";
 import type { FocusEvent, PointerEvent } from "react";
+import { playCardCue } from "./CardCue.tsx";
 import { coverArtwork } from "./cover-artwork.ts";
 import "./CatalogArt.css";
 
 const powerEasing: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function playCover(container: HTMLElement) {
+  playCardCue(container);
   if (
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
     typeof Element.prototype.animate !== "function"
@@ -32,6 +34,10 @@ export function playCover(container: HTMLElement) {
 
 export function playCoverOnPointer(event: PointerEvent<HTMLButtonElement>) {
   if (event.pointerType !== "touch") playCover(event.currentTarget);
+}
+
+export function playCoverOnTouch(event: PointerEvent<HTMLButtonElement>) {
+  if (event.pointerType === "touch") playCover(event.currentTarget);
 }
 
 export function playCoverOnFocus(event: FocusEvent<HTMLButtonElement>) {

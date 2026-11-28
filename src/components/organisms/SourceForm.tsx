@@ -1,12 +1,13 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Globe, LoaderCircle, Plus, ScanLine } from "lucide-react";
-import type { GenerateInput, Target } from "../../../shared/types.ts";
+import type { GenerateInput, SubagentRole, Target } from "../../../shared/types.ts";
 import { validateUrl } from "../../../shared/source-url.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Field } from "../molecules/Field.tsx";
 import { Notice } from "../molecules/Feedback.tsx";
 import { Segmented } from "../molecules/Segmented.tsx";
+import { SelectMenu } from "../molecules/SelectMenu.tsx";
 import { DepthSelector } from "../molecules/DepthSelector.tsx";
 import { DesignStarters } from "../molecules/DesignStarters.tsx";
 import { isStaticSite } from "../../lib/generate.ts";
@@ -29,7 +30,7 @@ const messages = {
     optionalUrl: "Ссылка на источник (если есть)",
     urlMissing: "Укажите ссылку на страницу.",
     urlInvalid: "Укажите публичный адрес страницы, например https://example.com.",
-    tryExample: "Заполнить на примере Drams",
+    tryExample: "Заполнить примером Drams",
     exampleTopic: "Принципы хорошего дизайна",
     exampleFocus: "Применение принципов Дитера Рамса к интерфейсам: понятность, полезность, визуальная сдержанность.",
     exampleText: "Заметки к Drams. В карточках показаны кнопки, переключатели, ползунки и регуляторы в духе приборов Дитера Рамса. По положению и форме элемента должно быть ясно, как им пользоваться. Оранжевый отмечает действие или текущую позицию. Подписи остаются видимыми, даже когда компонент неактивен. При проверке интерфейса сопоставьте каждую деталь с задачей пользователя и проверьте управление без мыши.",
@@ -75,7 +76,7 @@ const messages = {
     optionalUrl: "Source link (if available)",
     urlMissing: "Enter the page URL.",
     urlInvalid: "Enter a public HTTP or HTTPS address, such as https://example.com.",
-    tryExample: "Fill in the Drams example",
+    tryExample: "Use Drams example",
     exampleTopic: "Principles of good design",
     exampleFocus: "Apply Dieter Rams’s principles to interfaces, with an emphasis on clarity, usefulness, and restraint.",
     exampleText: "Notes on Drams. The cards show buttons, switches, sliders, and dials inspired by Dieter Rams’s appliances. The position and shape of each control suggest how to use it. Orange marks an action or the current position. Labels remain visible when a control is inactive. When reviewing an interface, connect every detail to a user task and check that the controls work without a mouse.",
@@ -167,12 +168,28 @@ export function SourceForm({
   const [sourceMode, setSourceMode] = useState<"url" | "text">("url");
   const [manualText, setManualText] = useState("");
   const [purpose, setPurpose] = useState<"skill" | "subagent">("skill");
-  const [subagentRole, setSubagentRole] = useState<"researcher" | "reviewer">(
-    "researcher",
-  );
+  const [subagentRole, setSubagentRole] = useState<SubagentRole>("researcher");
   const [subagentTask, setSubagentTask] = useState("");
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
   const pastedSource = useRef<HTMLTextAreaElement>(null);
+  const createAction = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const action = createAction.current;
+    if (!action || typeof IntersectionObserver === "undefined") return;
+    let inView = false;
+    const syncVisibility = () => action.toggleAttribute("data-visible", inView && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= 0.75;
+      syncVisibility();
+    }, { threshold: 0.75 });
+    observer.observe(action);
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, []);
 
   function chooseSource(next: "url" | "text") {
     setSourceMode(next);
@@ -234,11 +251,11 @@ export function SourceForm({
     setUrl("https://drams.framer.website/");
     setTopic(t.exampleTopic);
     setFocus(t.exampleFocus);
-    setValidationErrors((current) => ({ ...current, url: undefined }));
-    if (isStaticSite) {
+    setValidationErrors((current) => ({ ...current, url: undefined, manualText: undefined }));
+    onClearError();
+    if (isStaticSite || sourceMode === "text") {
       setSourceMode("text");
       setManualText(t.exampleText);
-      setValidationErrors((current) => ({ ...current, manualText: undefined }));
     }
   }
   return (
@@ -307,14 +324,14 @@ export function SourceForm({
                 </div>
               )}
             </Field>
+            <button className="example-link" type="button" onClick={useExample}>
+              <Plus size={14} aria-hidden="true" />
+              {t.tryExample}
+            </button>
             {isStaticSite && sourceMode === "url" && (
               <p>{t.sourceFallback}</p>
             )}
           </div>
-          <button className="example-link" type="button" onClick={useExample}>
-            <Plus size={14} />
-            {t.tryExample}
-          </button>
           <Field
             label={t.topic}
           >
@@ -362,20 +379,18 @@ export function SourceForm({
             <div className="subagent-options">
               <Field label={t.role}>
                 {(id) => (
-                  <select
+                  <SelectMenu<SubagentRole>
                     id={id}
+                    label={t.role}
                     value={subagentRole}
-                    onChange={(event) =>
-                      setSubagentRole(
-                        event.target.value === "reviewer"
-                          ? "reviewer"
-                          : "researcher",
-                      )
-                    }
-                  >
-                    <option value="researcher">{t.researcher}</option>
-                    <option value="reviewer">{t.reviewer}</option>
-                  </select>
+                    onChange={setSubagentRole}
+                    disabled={busy}
+                    variant="field"
+                    options={[
+                      { value: "researcher", label: t.researcher },
+                      { value: "reviewer", label: t.reviewer },
+                    ]}
+                  />
                 )}
               </Field>
               <Field label={t.task} error={fieldError("subagentTask")}>
@@ -401,8 +416,8 @@ export function SourceForm({
           )}
           <details className="form-disclosure">
             <summary>
-              {t.settings}{" "}
-              <span>
+              <span className="form-disclosure__label">{t.settings}</span>
+              <span className="form-disclosure__value">
                 {target === "claude"
                   ? "Claude"
                   : target === "codex"
@@ -453,23 +468,21 @@ export function SourceForm({
             )}
           </Notice>
         )}
-        <Button
-          type="submit"
-          variant="primary"
-          className="generate-button"
-          disabled={busy}
-        >
-          {busy ? (
-            <LoaderCircle size={18} className="spin" aria-hidden="true" />
-          ) : (
-            <ScanLine size={18} aria-hidden="true" />
-          )}{" "}
-          {busy
-            ? t.generating
-            : purpose === "subagent"
-              ? t.createSubagent
-              : t.createSkill}
-        </Button>
+        <div className="source-panel__action" ref={createAction}>
+          <Button type="submit" variant="primary" className="generate-button" disabled={busy}>
+            {busy ? (
+              <LoaderCircle size={18} className="spin" aria-hidden="true" />
+            ) : (
+              <ScanLine size={18} aria-hidden="true" />
+            )}
+            <span>{busy ? t.generating : purpose === "subagent" ? t.createSubagent : t.createSkill}</span>
+          </Button>
+          {!busy && (
+            <span className="source-panel__sparks" aria-hidden="true">
+              <span /><span /><span /><span /><span /><span />
+            </span>
+          )}
+        </div>
         {busy ? (
           <Button
             type="button"
