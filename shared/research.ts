@@ -12,7 +12,7 @@ export async function researchSources(
       pages: [
         {
           url: input.url,
-          title: input.topic || new URL(input.url).hostname,
+          title: input.topic || (input.url ? new URL(input.url).hostname : "Скилл из текста"),
           description: "Текст предоставлен пользователем",
           headings: [],
           paragraphs: input.manualText
@@ -25,9 +25,9 @@ export async function researchSources(
           method: "manual",
         },
       ],
-      warnings: [
+      warnings: input.url ? [
         "Использован вставленный текст. Страница по URL не загружалась.",
-      ],
+      ] : [],
     };
   const page = await read(input.url);
   signal?.throwIfAborted();

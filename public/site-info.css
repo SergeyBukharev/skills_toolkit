@@ -1,0 +1,95 @@
+.site-info,
+.site-info-page {
+  --site-info-bg: #efeee9;
+  --site-info-ink: #252621;
+  --site-info-rule: #cdcfc4;
+  --site-info-accent: #923c24;
+}
+
+html[data-theme="dark"] .site-info {
+  --site-info-bg: #191b20;
+  --site-info-ink: #f0eee5;
+  --site-info-rule: #454952;
+  --site-info-accent: #ffad91;
+}
+
+@media (prefers-color-scheme: dark) {
+  .site-info-page,
+  .site-info-page .site-info {
+    --site-info-bg: #191b20;
+    --site-info-ink: #f0eee5;
+    --site-info-rule: #454952;
+    --site-info-accent: #ffad91;
+    color-scheme: dark;
+  }
+}
+
+.site-info-page {
+  margin: 0;
+  background: var(--site-info-bg);
+}
+
+.site-info {
+  box-sizing: border-box;
+  max-width: 800px;
+  margin: auto;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  color: var(--site-info-ink);
+  font: 1rem/1.6 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.site-info :is(h1, h2, h3) {
+  line-height: 1.22;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.site-info h1 {
+  max-width: 22ch;
+  margin: .65rem 0 .9rem;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.site-info h2 {
+  margin: 2.25rem 0 .5rem;
+  font-size: clamp(1.25rem, 4vw, 1.65rem);
+}
+
+.site-info h3 {
+  margin: 0 0 .5rem;
+  font-size: 1.125rem;
+}
+
+.site-info p { margin: .65rem 0; }
+.site-info li + li { margin-top: .35rem; }
+.site-info a { color: var(--site-info-accent); text-underline-offset: .18em; }
+.site-info__brand a { color: inherit; }
+.site-info .site-info__brand { font: 650 .875rem/1.5 system-ui, sans-serif; }
+.site-info .site-info__lead { font-size: clamp(1.06rem, 3vw, 1.23rem); }
+.site-info a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.site-info__platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.15rem;
+}
+
+.site-info__platforms section {
+  padding: 1rem;
+  border: 1px solid var(--site-info-rule);
+  border-radius: .75rem;
+}
+
+.site-info blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--site-info-rule);
+}
+
+.site-info .site-info__action { margin-top: 2rem; font-weight: 650; }
+
+@media (max-width: 520px) {
+  .site-info__platforms { grid-template-columns: 1fr; }
+}

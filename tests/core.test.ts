@@ -64,6 +64,21 @@ test("validates input and allows manual text while preserving an explicit source
   assert.equal(value.topic, "Типографика");
 });
 
+test("pasted text can produce a skill without a website or an invented URL", async () => {
+  const input = validateInput({
+    manualText:
+      "A manually supplied source paragraph with enough information about typography and consistent spacing for the team.",
+  });
+  const result = await research(input, async () => {
+    throw new Error("must not fetch");
+  });
+  const pkg = buildPackage(input, result);
+  assert.equal(pkg.url, "");
+  assert.equal(pkg.pages[0].method, "manual");
+  assert.match(pkg.files["references/sources.md"], /вставленный текст/);
+  assert.doesNotMatch(pkg.files["references/research.md"], /site:|https?:/);
+});
+
 test("crawl keeps partial results and marks manual input honestly", async () => {
   const input = validateInput({
     url: "https://example.org/",

@@ -124,7 +124,7 @@ function installationGuide(
       "## Происхождение",
       pkg.sourceNote
         ? `Исходная заметка: ${pkg.sourceNote}\nСоздано: ${pkg.createdAt}\nИсточники и ограничения: references/sources.md`
-        : `Исходный URL: ${pkg.url}\nСоздано: ${pkg.createdAt}\nРежим: ${pkg.mode}\nСтраниц: ${pkg.pages.length}`,
+        : `${pkg.url ? `Исходный URL: ${pkg.url}` : "Источник: вставленный текст"}\nСоздано: ${pkg.createdAt}\nРежим: ${pkg.mode}\nИсточников: ${pkg.pages.length}`,
       "Перед применением проверьте источники и соответствие инструкций вашей задаче.",
     ]
       .filter(Boolean)

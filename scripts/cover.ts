@@ -22,8 +22,8 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <g font-family="Arial,sans-serif" fill="#252622">
     <text x="132" y="94" font-size="32" font-weight="600" letter-spacing="-1.4">Skills Toolkit</text>
     <text x="62" y="298" font-size="70" font-weight="600" letter-spacing="-3">Скиллы из</text>
-    <text x="62" y="375" font-size="70" letter-spacing="-3">материалов сайта.</text>
-    <text x="65" y="452" font-size="25" fill="#54564d">Для Codex, Claude и других агентов</text>
+    <text x="62" y="375" font-size="70" letter-spacing="-3">сайта или текста</text>
+    <text x="65" y="452" font-size="25" fill="#54564d">Для Codex и Claude Code</text>
   </g>
   <rect x="748" y="192" width="387" height="306" rx="18" fill="url(#case)" stroke="#bebfb2"/>
   <circle cx="767" cy="212" r="3" fill="#87897d"/>

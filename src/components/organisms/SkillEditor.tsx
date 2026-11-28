@@ -36,18 +36,18 @@ type EditorView = (typeof views)[number];
 
 const copy = {
   ru: {
-    packageHeading: "Пакет скилла",
+    packageHeading: "Инструкции для агента",
     subagentHeading: "Скилл субагента",
     example: "Пример",
-    ai: "AI + источники",
+    ai: "Черновик с ИИ",
     template: "Из каталога",
-    sourcesOnly: "По источникам",
+    sourcesOnly: "Черновик",
     file: "Файл пакета",
     copy: "Копировать текущий файл",
     copied: "Скопировано",
     copyError: "Не удалось скопировать файл. Выделите текст в редакторе и скопируйте вручную.",
-    zipSuccess: "ZIP передан браузеру.",
-    markdownSuccess: "SKILL.md передан браузеру.",
+    zipSuccess: "Скачивание ZIP началось.",
+    markdownSuccess: "Скачивание SKILL.md началось.",
     markdownError: "Не удалось передать SKILL.md браузеру. Повторите попытку.",
     zipError: "Не удалось создать архив. Скачайте SKILL.md и повторите попытку.",
     views: "Вид документа",
@@ -64,7 +64,7 @@ const copy = {
     exampleStatus: "Пример для редактирования",
     warnings: "Ограничения поиска",
     manualSource: "Вставленный текст",
-    exportTarget: "Экспорт для",
+    exportTarget: "Для установки в",
     generic: "Других агентов",
     save: "Сохранить",
     saveToLibrary: "Сохранить в библиотеку",
@@ -74,18 +74,18 @@ const copy = {
     guide: "Как установить скилл и субагента",
   },
   en: {
-    packageHeading: "Skill package",
+    packageHeading: "Instructions for the agent",
     subagentHeading: "Subagent skill",
     example: "Example",
-    ai: "AI + sources",
+    ai: "AI-assisted draft",
     template: "From the catalog",
-    sourcesOnly: "From sources",
+    sourcesOnly: "Draft",
     file: "Package file",
     copy: "Copy current file",
     copied: "Copied",
     copyError: "Couldn’t copy the file. Select the text in the editor and copy it manually.",
-    zipSuccess: "ZIP handed off to your browser.",
-    markdownSuccess: "SKILL.md handed off to your browser.",
+    zipSuccess: "ZIP download started.",
+    markdownSuccess: "SKILL.md download started.",
     markdownError: "Couldn’t hand off SKILL.md. Try again.",
     zipError: "Couldn’t create the ZIP. Download SKILL.md and try again.",
     views: "Document view",
@@ -102,7 +102,7 @@ const copy = {
     exampleStatus: "Example you can edit",
     warnings: "Research limitations",
     manualSource: "Pasted text",
-    exportTarget: "Export for",
+    exportTarget: "Install in",
     generic: "Other agents",
     save: "Save",
     saveToLibrary: "Save to library",
@@ -360,6 +360,12 @@ export function SkillEditor({
             >
               <Markdown
                 components={{
+                  h1: ({ children }) => <h3 className="skill-preview-title">{children}</h3>,
+                  h2: ({ children }) => <h4 className="skill-preview-section">{children}</h4>,
+                  h3: ({ children }) => <h5>{children}</h5>,
+                  h4: ({ children }) => <h6>{children}</h6>,
+                  h5: ({ children }) => <h6>{children}</h6>,
+                  img: ({ src, alt, title }) => <img src={src} alt={alt ?? ""} title={title} loading="lazy" decoding="async" />,
                   a: ({ href, children }) => {
                     const file = relativeFile(href, selected, pkg.files);
                     return file ? (
@@ -447,11 +453,13 @@ export function SkillEditor({
           <summary>{t.sourcesCount} ({pkg.pages.length})</summary>
           <ul>
             {pkg.pages.map((page) => (
-              <li key={page.url}>
-                <a href={page.url} target="_blank" rel="noreferrer">
-                  {page.title}
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
+              <li key={page.url || page.title}>
+                {page.url ? (
+                  <a href={page.url} target="_blank" rel="noreferrer">
+                    {page.title}
+                    <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                ) : <span>{page.title}</span>}
                 <small>
                   {page.method === "manual" ? t.manualSource : page.url}
                 </small>

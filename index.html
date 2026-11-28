@@ -13,17 +13,19 @@
       try {
         const savedTheme = localStorage.getItem("skills-toolkit-theme");
         if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
-        if (localStorage.getItem("skills-toolkit-language") === "en") root.lang = "en";
       } catch {}
-      if (root.dataset.theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#1a1c19";
+      if (root.dataset.theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#191b20";
     </script>
     <style>
-      html[data-theme="dark"] { background-color: #1a1c19; color: #f0eee5; color-scheme: dark; }
+      html { background-color: #efeee9; color: #252621; }
+      html[data-theme="dark"] { background-color: #191b20; color: #f0eee5; color-scheme: dark; }
+      .site-info { max-width: 48rem; margin: auto; padding: clamp(1.25rem, 4vw, 3rem); font: 1rem/1.6 system-ui, sans-serif; }
+      .site-info h1 { max-width: 23ch; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; text-wrap: balance; }
     </style>
-    <title>Skills Toolkit — конструктор скиллов из материалов сайта</title>
+    <title>Создать скилл из сайта или текста для ИИ-агента — Skills Toolkit</title>
     <meta
       name="description"
-      content="Превратите страницу сайта в структурированный Markdown-скилл для Codex, Claude и других AI-агентов. Исследование источников, инструкции субагентов и экспорт MD или ZIP."
+      content="Вставьте ссылку или текст. Skills Toolkit соберёт черновик инструкций и источники. Проверьте результат и скачайте Markdown или ZIP для Codex и Claude Code."
     />
     <link rel="canonical" href="__SITE_URL__/" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -32,11 +34,11 @@
     <meta property="og:site_name" content="Skills Toolkit" />
     <meta
       property="og:title"
-      content="Skills Toolkit — конструктор скиллов для AI-агентов"
+      content="Скилл для ИИ-агента из сайта или текста — Skills Toolkit"
     />
     <meta
       property="og:description"
-      content="Один сайт. Понятные инструкции. Готовый скилл для вашего AI-агента."
+      content="Соберите повторяемые инструкции из страницы или заметок. Отредактируйте скилл и скачайте SKILL.md или ZIP для Codex и Claude Code."
     />
     <meta property="og:url" content="__SITE_URL__/" />
     <meta property="og:image" content="__SITE_URL__/og.png" />
@@ -44,15 +46,16 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Skills Toolkit: оранжевый знак ST и модульная структура Markdown-скилла"
+      content="Обложка Skills Toolkit с логотипом и схемой создания скилла из источников"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Skills Toolkit — из знаний в навыки" />
+    <meta name="twitter:title" content="Скилл для ИИ-агента из сайта или текста — Skills Toolkit" />
     <meta
       name="twitter:description"
-      content="Создавайте переносимые Markdown-скиллы из материалов сайта."
+      content="Соберите инструкции из страницы или заметок и скачайте SKILL.md или ZIP для Codex и Claude Code."
     />
     <meta name="twitter:image" content="__SITE_URL__/og.png" />
+    <meta name="twitter:image:alt" content="Обложка Skills Toolkit с логотипом и схемой создания скилла из источников" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -60,26 +63,42 @@
         "name": "Skills Toolkit",
         "url": "__SITE_URL__/",
         "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Any",
         "inLanguage": "ru",
-        "description": "Конструктор Markdown-скиллов по материалам сайта с экспортом для AI-агентов."
+        "browserRequirements": "Современный браузер с JavaScript для работы конструктора",
+        "description": "Skills Toolkit собирает черновик инструкций и источники из ссылки или текста. Результат можно проверить и скачать в Markdown или ZIP для Codex и Claude Code."
       }
     </script>
   </head>
   <body>
     <div id="root">
-      <main>
-        <h1>Skills Toolkit — из знаний в навыки</h1>
-        <p>
-          Превратите материалы сайта в понятные Markdown-инструкции для Codex,
-          Claude и других AI-агентов.
+      <main class="site-info">
+        <p class="site-info__brand">Skills Toolkit</p>
+        <h1>Скилл для ИИ-агента из сайта или текста</h1>
+        <p class="site-info__lead">
+          Вставьте ссылку или текст. Skills Toolkit соберёт черновик инструкций и
+          источники. Проверьте результат и скачайте Markdown или ZIP для Codex
+          и Claude Code.
         </p>
-        <h2>Сайт → исследование → SKILL.md</h2>
+        <h2>Для чего нужен скилл</h2>
         <p>
-          Задайте источник и тему. Получите редактируемый скилл, референсы,
-          границы исследования и инструкции субагентов. Скачайте Markdown или
-          ZIP.
+          Когда приходится объяснять агенту одну и ту же задачу, сохраните её
+          шаги и критерии в <code>SKILL.md</code>. Файл можно редактировать,
+          переносить между проектами и использовать снова.
         </p>
+        <ul>
+          <li>Соберите чек-лист по документации или внутреннему регламенту.</li>
+          <li>Сохраните порядок проверки дизайна или исследования источников.</li>
+          <li>Подготовьте отдельные инструкции для субагента-ревьюера.</li>
+        </ul>
+        <h2>Как собрать и установить скилл</h2>
+        <p>
+          Укажите задачу, выберите агент и проверьте черновик. Если сайт требует
+          входа или ограничивает чтение, вставьте нужный фрагмент вручную.
+        </p>
+        <p>
+          <a href="%BASE_URL%guide/">Как установить SKILL.md в Codex и Claude Code</a>
+        </p>
+        <noscript><p>Для работы конструктора включите JavaScript.</p></noscript>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>

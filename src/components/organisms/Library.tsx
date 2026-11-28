@@ -26,8 +26,10 @@ export function Library({
     <section className="library">
       <div className="section-title">
         <div>
-          <h1>{en ? "Library" : "Библиотека"}</h1>
-          <p className="muted">{en ? "Skills are stored in this browser." : "Скиллы хранятся в этом браузере."}</p>
+          <h1>{en ? "Saved skills" : "Сохранённые скиллы"}</h1>
+          <p className="muted">{en
+            ? "Open a skill to edit or download it. This library is stored in this browser."
+            : "Откройте скилл, чтобы изменить или скачать его. Библиотека хранится в этом браузере."}</p>
         </div>
         <Button variant="primary" onClick={onCreate}>
           {en ? "Create a skill" : "Создать скилл"}
@@ -36,7 +38,7 @@ export function Library({
       {!items.length ? (
         <div className="empty-state">
           <h2>{en ? "No saved skills" : "Нет сохранённых скиллов"}</h2>
-          <p>{en ? "Create a skill and use Save in the editor." : "Создайте скилл и нажмите «Сохранить» в редакторе."}</p>
+          <p>{en ? "To keep a skill here, choose Save in the editor." : "Чтобы добавить скилл сюда, нажмите «Сохранить» в редакторе."}</p>
         </div>
       ) : (
         <div className="library-list">
@@ -52,7 +54,8 @@ export function Library({
                 <span className="library-item__text">
                   <strong>{pkg.title}</strong>
                   <small>
-                    {en && pkg.target === "generic" ? "Universal" : platformName[pkg.target]} · {pkg.sourceNote || pkg.url}
+                    {en && pkg.target === "generic" ? "Universal" : platformName[pkg.target]}
+                    {" · "}{pkg.sourceNote || pkg.url || (en ? "Pasted text" : "Вставленный текст")}
                   </small>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />

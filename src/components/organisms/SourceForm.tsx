@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Globe, LoaderCircle, Plus, ScanLine } from "lucide-react";
 import type { GenerateInput, Target } from "../../../shared/types.ts";
@@ -15,10 +15,10 @@ import "./SourceForm.css";
 
 const messages = {
   ru: {
-    heading: "Источник и задача",
-    skillType: "Тип скилла",
-    agent: "Для агента",
-    subagent: "Для субагента",
+    heading: "Материалы и задача",
+    skillType: "Кому нужны инструкции",
+    agent: "Основному агенту",
+    subagent: "Субагенту",
     role: "Роль субагента",
     researcher: "Исследователь",
     reviewer: "Ревьюер",
@@ -26,46 +26,45 @@ const messages = {
     taskPlaceholder: "Например, сверить правила навигации с экранами",
     taskTooLong: "Сократите задачу субагента до 1 500 символов.",
     url: "Ссылка на страницу",
+    optionalUrl: "Ссылка на источник (если есть)",
     urlMissing: "Укажите ссылку на страницу.",
     urlInvalid: "Укажите публичный адрес страницы, например https://example.com.",
-    tryExample: "Попробовать пример Drams",
+    tryExample: "Заполнить на примере Drams",
     exampleTopic: "Принципы хорошего дизайна",
     exampleFocus: "Применение принципов Дитера Рамса к интерфейсам: понятность, полезность, визуальная сдержанность.",
     exampleText: "Заметки к Drams. В карточках показаны кнопки, переключатели, ползунки и регуляторы в духе приборов Дитера Рамса. По положению и форме элемента должно быть ясно, как им пользоваться. Оранжевый отмечает действие или текущую позицию. Подписи остаются видимыми, даже когда компонент неактивен. При проверке интерфейса сопоставьте каждую деталь с задачей пользователя и проверьте управление без мыши.",
-    topic: "Название скилла",
-    topicHint: "Если оставить пустым, возьмём заголовок страницы.",
-    topicPlaceholder: "Например, дизайн интерфейсов",
-    focus: "Что изучить",
-    focusHint: "Укажите, какие сведения собрать и как их применить.",
-    focusPlaceholder: "Например, как устроена навигация",
+    topic: "Название скилла (необязательно)",
+    topicPlaceholder: "Например, проверка навигации",
+    focus: "Что должен делать агент",
+    focusHint: "Опишите задачу, которую хотите поручать агенту.",
+    focusPlaceholder: "Например, проверять навигацию по правилам из памятки",
     designStarters: "Шаблоны для дизайнеров",
-    sourceMode: "Откуда взять материал",
+    sourceMode: "Материал для скилла",
     useUrl: "По ссылке",
     useText: "Вставить текст",
-    sourceText: "Текст страницы",
-    sourceTextHint: "Не меньше 80 символов. Ссылка сохранится как источник.",
-    sourceTextErrorHint: "Ссылка сохранится как источник.",
-    sourceTextPlaceholder: "Скопируйте сюда нужный фрагмент страницы",
+    sourceText: "Исходный текст",
+    sourceTextHint: "От 80 символов. Можно вставить заметку, памятку или фрагмент страницы.",
+    sourceTextPlaceholder: "Вставьте материал, на который должен опираться агент",
     sourceTextMissing: "Вставьте текст страницы.",
     sourceTextTooShort: "Вставьте не меньше 80 символов исходного текста.",
     sourceTextTooLong: "Сократите исходный текст до 50 000 символов.",
-    sourceFallback: "Если страница не читается по ссылке, вставьте её текст.",
-    settings: "Настройки сборки",
+    sourceFallback: "Если сайт закрыт или требует входа, выберите «Вставить текст».",
+    settings: "Формат и параметры",
     generic: "Универсальный",
-    target: "Формат пакета",
+    target: "Куда установите скилл",
     others: "Другие",
     includeAgents: "Добавить субагентов",
     agentNames: "Исследователь и ревьюер",
     generating: "Читаем и собираем…",
     createSkill: "Создать скилл",
     createSubagent: "Создать скилл субагента",
-    cancel: "Отменить ожидание",
+    cancel: "Остановить сборку",
     ai: "AI-доработка подключена",
   },
   en: {
     heading: "Source and task",
-    skillType: "Skill type",
-    agent: "For an agent",
+    skillType: "Who will use the instructions?",
+    agent: "For the main agent",
     subagent: "For a subagent",
     role: "Subagent role",
     researcher: "Researcher",
@@ -74,33 +73,32 @@ const messages = {
     taskPlaceholder: "For example, check navigation rules against the screens",
     taskTooLong: "Shorten the subagent task to 1,500 characters.",
     url: "Page URL",
+    optionalUrl: "Source link (if available)",
     urlMissing: "Enter the page URL.",
     urlInvalid: "Enter a public HTTP or HTTPS address, such as https://example.com.",
-    tryExample: "Try the Drams example",
+    tryExample: "Fill in the Drams example",
     exampleTopic: "Principles of good design",
     exampleFocus: "Apply Dieter Rams’s principles to interfaces, with an emphasis on clarity, usefulness, and restraint.",
     exampleText: "Notes on Drams. The cards show buttons, switches, sliders, and dials inspired by Dieter Rams’s appliances. The position and shape of each control suggest how to use it. Orange marks an action or the current position. Labels remain visible when a control is inactive. When reviewing an interface, connect every detail to a user task and check that the controls work without a mouse.",
-    topic: "Skill name",
-    topicHint: "Leave blank to use the page title.",
-    topicPlaceholder: "For example, interface design",
-    focus: "What to research",
-    focusHint: "Say what to gather and how it should be used.",
-    focusPlaceholder: "For example, how the navigation works",
+    topic: "Skill name (optional)",
+    topicPlaceholder: "For example, navigation review",
+    focus: "What should the agent do?",
+    focusHint: "Describe the task you want the agent to repeat.",
+    focusPlaceholder: "For example, review navigation using the rules in this guide",
     designStarters: "Design templates",
-    sourceMode: "Source material",
+    sourceMode: "Material for the skill",
     useUrl: "Read the URL",
     useText: "Paste text",
-    sourceText: "Page text",
-    sourceTextHint: "At least 80 characters. The URL will be kept as a source.",
-    sourceTextErrorHint: "The URL will be kept as a source.",
-    sourceTextPlaceholder: "Paste the relevant section of the page",
+    sourceText: "Source text",
+    sourceTextHint: "At least 80 characters. Paste notes, a guide, or a page excerpt.",
+    sourceTextPlaceholder: "Paste the material you want the agent to use",
     sourceTextMissing: "Paste the page text.",
     sourceTextTooShort: "Paste at least 80 characters of source text.",
     sourceTextTooLong: "Shorten the source text to 50,000 characters.",
-    sourceFallback: "If the page can’t be read from the URL, paste its text.",
-    settings: "Build settings",
+    sourceFallback: "If the site blocks access or requires a login, choose “Paste text.”",
+    settings: "Format and options",
     generic: "Universal",
-    target: "Package format",
+    target: "Where will you install the skill?",
     others: "Other",
     includeAgents: "Include subagents",
     agentNames: "Researcher and reviewer",
@@ -128,7 +126,7 @@ function validateField(
 ): ValidationIssue | undefined {
   const value = field.value.trim();
   if (name === "url") {
-    if (!value) return "urlMissing";
+    if (!value) return field.required ? "urlMissing" : undefined;
     if (field.validity.typeMismatch || value.length > 2048) return "urlInvalid";
     try {
       validateUrl(value);
@@ -148,6 +146,7 @@ export function SourceForm({
   busy,
   onGenerate,
   onCancel,
+  onClearError,
   error,
   mode,
   language = "ru",
@@ -155,6 +154,7 @@ export function SourceForm({
   busy: boolean;
   onGenerate: (input: GenerateInput) => void;
   onCancel: () => void;
+  onClearError: () => void;
   error: string;
   mode: string;
   language?: "ru" | "en";
@@ -174,6 +174,13 @@ export function SourceForm({
   );
   const [subagentTask, setSubagentTask] = useState("");
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
+  const pastedSource = useRef<HTMLTextAreaElement>(null);
+
+  function chooseSource(next: "url" | "text") {
+    setSourceMode(next);
+    setValidationErrors((current) => ({ ...current, url: undefined, manualText: undefined }));
+    onClearError();
+  }
 
   function validateOnChange(
     name: ValidationField,
@@ -196,7 +203,7 @@ export function SourceForm({
     const errors: ValidationErrors = {};
     let firstInvalid: HTMLInputElement | HTMLTextAreaElement | undefined;
 
-    for (const name of ["subagentTask", "url", "manualText"] as const) {
+    for (const name of ["manualText", "url", "subagentTask"] as const) {
       const field = event.currentTarget.elements.namedItem(name);
       if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement))
         continue;
@@ -241,6 +248,113 @@ export function SourceForm({
       <h2 id="source-heading">{t.heading}</h2>
       <form noValidate onSubmit={submit}>
         <fieldset disabled={busy} className="form-fields">
+          <div className="manual-source">
+            <Segmented
+              label={t.sourceMode}
+              value={sourceMode}
+              onChange={chooseSource}
+              options={[
+                { value: "url", label: t.useUrl },
+                { value: "text", label: t.useText },
+              ]}
+            />
+            {sourceMode === "text" && (
+              <Field
+                label={t.sourceText}
+                hint={t.sourceTextHint}
+                error={fieldError("manualText")}
+              >
+                {(id, descriptionId) => (
+                  <textarea
+                    id={id}
+                    name="manualText"
+                    ref={pastedSource}
+                    aria-describedby={descriptionId}
+                    aria-invalid={Boolean(validationErrors.manualText) || undefined}
+                    data-dictation
+                    rows={5}
+                    required
+                    minLength={80}
+                    maxLength={50000}
+                    value={manualText}
+                    onChange={(event) => {
+                      setManualText(event.target.value);
+                      validateOnChange("manualText", event.target);
+                    }}
+                    placeholder={t.sourceTextPlaceholder}
+                  />
+                )}
+              </Field>
+            )}
+            <Field label={sourceMode === "url" ? t.url : t.optionalUrl} error={fieldError("url")}>
+              {(id, descriptionId) => (
+                <div className="input-icon">
+                  <Globe size={17} aria-hidden="true" />
+                  <input
+                    id={id}
+                    name="url"
+                    type="url"
+                    placeholder="https://example.com/guide"
+                    required={sourceMode === "url"}
+                    aria-invalid={Boolean(validationErrors.url) || undefined}
+                    aria-describedby={descriptionId}
+                    value={url}
+                    onChange={(event) => {
+                      setUrl(event.target.value);
+                      validateOnChange("url", event.target);
+                    }}
+                    autoComplete="url"
+                    maxLength={2048}
+                  />
+                </div>
+              )}
+            </Field>
+            {isStaticSite && sourceMode === "url" && (
+              <p>{t.sourceFallback}</p>
+            )}
+          </div>
+          <button className="example-link" type="button" onClick={useExample}>
+            <Plus size={14} />
+            {t.tryExample}
+          </button>
+          <Field
+            label={t.topic}
+          >
+            {(id, hintId) => (
+              <input
+                id={id}
+                aria-describedby={hintId}
+                name="topic"
+                data-dictation
+                placeholder={t.topicPlaceholder}
+                maxLength={120}
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            label={t.focus}
+            hint={t.focusHint}
+          >
+            {(id, hintId) => (
+              <textarea
+                id={id}
+                aria-describedby={hintId}
+                name="focus"
+                data-dictation="default"
+                rows={3}
+                placeholder={t.focusPlaceholder}
+                maxLength={1500}
+                value={focus}
+                onChange={(e) => setFocus(e.target.value)}
+              />
+            )}
+          </Field>
+          <details className="form-disclosure">
+            <summary>{t.designStarters}</summary>
+            <DesignStarters focus={focus} onChoose={setFocus} language={language} />
+          </details>
           <Segmented
             label={t.skillType}
             value={purpose}
@@ -291,113 +405,6 @@ export function SourceForm({
               </Field>
             </div>
           )}
-          <Field label={t.url} error={fieldError("url")}>
-            {(id, descriptionId) => (
-              <div className="input-icon">
-                <Globe size={17} aria-hidden="true" />
-                <input
-                  id={id}
-                  name="url"
-                  type="url"
-                  placeholder="https://example.com/guide"
-                  required
-                  aria-invalid={Boolean(validationErrors.url) || undefined}
-                  aria-describedby={descriptionId}
-                  value={url}
-                  onChange={(event) => {
-                    setUrl(event.target.value);
-                    validateOnChange("url", event.target);
-                  }}
-                  autoComplete="url"
-                  maxLength={2048}
-                />
-              </div>
-            )}
-          </Field>
-          <button className="example-link" type="button" onClick={useExample}>
-            <Plus size={14} />
-            {t.tryExample}
-          </button>
-          <Field
-            label={t.topic}
-            hint={t.topicHint}
-          >
-            {(id, hintId) => (
-              <input
-                id={id}
-                aria-describedby={hintId}
-                name="topic"
-                data-dictation
-                placeholder={t.topicPlaceholder}
-                maxLength={120}
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field
-            label={t.focus}
-            hint={t.focusHint}
-          >
-            {(id, hintId) => (
-              <textarea
-                id={id}
-                aria-describedby={hintId}
-                name="focus"
-                data-dictation="default"
-                rows={3}
-                placeholder={t.focusPlaceholder}
-                maxLength={1500}
-                value={focus}
-                onChange={(e) => setFocus(e.target.value)}
-              />
-            )}
-          </Field>
-          <details className="form-disclosure">
-            <summary>{t.designStarters}</summary>
-            <DesignStarters focus={focus} onChoose={setFocus} language={language} />
-          </details>
-          <div className="manual-source">
-            <Segmented
-              label={t.sourceMode}
-              value={sourceMode}
-              onChange={setSourceMode}
-              options={[
-                { value: "url", label: t.useUrl },
-                { value: "text", label: t.useText },
-              ]}
-            />
-            {sourceMode === "text" && (
-              <Field
-                label={t.sourceText}
-                hint={validationErrors.manualText ? t.sourceTextErrorHint : t.sourceTextHint}
-                error={fieldError("manualText")}
-              >
-                {(id, descriptionId) => (
-                  <textarea
-                    id={id}
-                    name="manualText"
-                    aria-describedby={descriptionId}
-                    aria-invalid={Boolean(validationErrors.manualText) || undefined}
-                    data-dictation
-                    rows={5}
-                    required
-                    minLength={80}
-                    maxLength={50000}
-                    value={manualText}
-                    onChange={(event) => {
-                      setManualText(event.target.value);
-                      validateOnChange("manualText", event.target);
-                    }}
-                    placeholder={t.sourceTextPlaceholder}
-                  />
-                )}
-              </Field>
-            )}
-            {isStaticSite && sourceMode === "url" && (
-              <p>{t.sourceFallback}</p>
-            )}
-          </div>
           <details className="form-disclosure">
             <summary>
               {t.settings}{" "}
@@ -441,7 +448,15 @@ export function SourceForm({
         </fieldset>
         {error && (
           <Notice tone="error" role="alert" className="source-panel__error">
-            {language === "en" ? englishGenerationError(error) : error}
+            <p>{language === "en" ? englishGenerationError(error) : error}</p>
+            {sourceMode === "url" && (
+              <Button type="button" onClick={() => {
+                flushSync(() => chooseSource("text"));
+                pastedSource.current?.focus();
+              }}>
+                {t.useText}
+              </Button>
+            )}
           </Notice>
         )}
         <Button

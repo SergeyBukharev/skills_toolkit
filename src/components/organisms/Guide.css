@@ -396,3 +396,6 @@
     fill: CanvasText;
   }
 }
+.install-guide__more:has(> :only-child) {
+  grid-template-columns: 1fr;
+}

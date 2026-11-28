@@ -963,16 +963,16 @@ small {
   padding: 18px 25px;
   overflow-wrap: anywhere;
 }
-.markdown-preview h1 {
+.markdown-preview .skill-preview-title {
   font-size: 1.625rem;
   margin-top: 10px;
   letter-spacing: -0.04em;
 }
-.markdown-preview h2 {
+.markdown-preview .skill-preview-section {
   font-size: 1.125rem;
   margin-top: 26px;
 }
-.markdown-preview h3 {
+.markdown-preview :is(h5,h6) {
   font-size: 1rem;
 }
 .markdown-preview ul,
@@ -2168,7 +2168,7 @@ small {
 .create-heading p {
   color: var(--muted);
   margin: 0;
-  max-width: 50ch;
+  max-width: 65ch;
 }
 .site-header {
   min-height: 72px;

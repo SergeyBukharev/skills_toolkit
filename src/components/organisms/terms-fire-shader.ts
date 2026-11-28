@@ -3,6 +3,7 @@ type FlamePoint = { x: number; y: number };
 
 export interface FireRenderer {
   resize(width: number, height: number): void;
+  setScale(scale: number): void;
   draw(marks: BurnMark[], flame: FlamePoint | null, seconds: number): void;
   dispose(): void;
 }
@@ -67,22 +68,23 @@ void main() {
   float hole = 1.0 - smoothstep(-0.021, -0.004, edge);
   float crust = 1.0 - smoothstep(-0.004, 0.021, edge);
   float soot = 1.0 - smoothstep(0.006, 0.11 + 0.03 * broad, edge);
-  float ember = (1.0 - smoothstep(0.004, 0.024, abs(edge))) * (0.36 + grain * 0.64);
+  float ember = (1.0 - smoothstep(0.004, 0.027, abs(edge))) * (0.46 + grain * 0.54);
   vec3 ash = mix(vec3(0.25, 0.15, 0.11), vec3(0.045, 0.036, 0.041), crust);
   vec3 cavity = mix(vec3(0.077, 0.080, 0.074), vec3(0.125, 0.098, 0.082), fine * 0.42 + grain * 0.1);
   vec3 color = mix(ash, cavity, hole);
-  color = mix(color, vec3(0.63, 0.205, 0.052), ember * 0.43);
+  color = mix(color, vec3(0.75, 0.275, 0.095), ember * 0.54);
   float alpha = max(hole, max(crust * 0.825, soot * (0.24 + fine * 0.7)));
 
   if (uActive > 0.0) {
-    vec2 heat = (vPaper - uFlame) * scale;
-    float halo = 1.0 - smoothstep(0.05, 0.27, length(heat));
-    float hot = ember * halo * (0.72 + 0.15 * sin(uSeconds * 7.0 + broad * 8.0));
-    vec2 plume = vec2(p.x * 7.0, p.y * 5.0 + uSeconds * 0.42);
-    float haze = soot * halo * noise(plume + fine * 0.3) * 0.35;
-    color = mix(color, vec3(0.20, 0.136, 0.24), haze);
-    color = mix(color, vec3(1.0, 0.51, 0.135), hot);
-    alpha = max(alpha, hot * 0.9);
+    vec2 fromFlame = (vPaper - uFlame) * scale;
+    float heat = 1.0 - smoothstep(0.11, 0.44, length(fromFlame));
+    float wave = 0.85 + 0.15 * sin(uSeconds * 9.0 + broad * 9.0);
+    float glow = heat * wave * (1.0 - smoothstep(0.015, 0.076, abs(edge)));
+    float hotRim = heat * (1.0 - smoothstep(0.004, 0.037, abs(edge)));
+    float whiteCrest = heat * (1.0 - smoothstep(0.003, 0.014, abs(edge + 0.003)));
+    color = mix(color, vec3(0.98, 0.28, 0.045), clamp(glow * 0.6 + hotRim, 0.0, 1.0));
+    color = mix(color, vec3(1.0, 0.92, 0.65), whiteCrest * wave);
+    alpha = max(alpha, clamp(glow * 0.66 + hotRim, 0.0, 1.0));
   }
 
   gl_FragColor = vec4(color, alpha);
@@ -133,6 +135,7 @@ export function createFireRenderer(canvas: HTMLCanvasElement): FireRenderer | un
   }
 
   gl.useProgram(program);
+  gl.clearColor(0, 0, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, "aCorner");
@@ -144,12 +147,18 @@ export function createFireRenderer(canvas: HTMLCanvasElement): FireRenderer | un
   const intensityLocation = gl.getUniformLocation(program, "uActive");
   const timeLocation = gl.getUniformLocation(program, "uSeconds");
   const marksBuffer = new Float32Array(maxMarks * 3);
+  let width = 1;
+  let height = 1;
+  let quality = 1;
   canvas.dataset.ready = "true";
 
-  function resize(width: number, height: number) {
-    const dpr = Math.min(1.25, window.devicePixelRatio || 1);
-    const pixelsWide = Math.max(1, Math.round(width * dpr));
-    const pixelsHigh = Math.max(1, Math.round(height * dpr));
+  function resize(nextWidth: number, nextHeight: number) {
+    width = nextWidth;
+    height = nextHeight;
+    // The flame is vector art. Only the scorch buffer uses this pixel budget.
+    const ratio = Math.min(1.15, window.devicePixelRatio || 1, Math.sqrt(145_000 / (width * height))) * quality;
+    const pixelsWide = Math.max(1, Math.round(width * ratio));
+    const pixelsHigh = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
       canvas.width = pixelsWide;
       canvas.height = pixelsHigh;
@@ -162,11 +171,37 @@ export function createFireRenderer(canvas: HTMLCanvasElement): FireRenderer | un
       canvas.dataset.ready = "false";
       return;
     }
+    if (marks.length === 0) {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return;
+    }
     marksBuffer.fill(0);
+    let left = canvas.width;
+    let right = 0;
+    let bottom = canvas.height;
+    let top = 0;
     for (let i = 0; i < marks.length && i < maxMarks; i++) {
       const { x, y, radius } = marks[i];
-      marksBuffer.set([x, y, radius], i * 3);
+      marksBuffer[i * 3] = x;
+      marksBuffer[i * 3 + 1] = y;
+      marksBuffer[i * 3 + 2] = radius;
+      const centerX = x * canvas.width;
+      const centerY = (1 - y) * canvas.height;
+      const reach = (radius + 0.16) * canvas.height;
+      left = Math.min(left, Math.floor(centerX - reach));
+      right = Math.max(right, Math.ceil(centerX + reach));
+      bottom = Math.min(bottom, Math.floor(centerY - reach));
+      top = Math.max(top, Math.ceil(centerY + reach));
     }
+    // Marks only grow until the sheet is reset, so the pixels outside this
+    // box stay transparent without running the fragment shader over them.
+    left = Math.max(0, left);
+    right = Math.min(canvas.width, right);
+    bottom = Math.max(0, bottom);
+    top = Math.min(canvas.height, top);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(left, bottom, right - left, top - bottom);
     gl.uniform3fv(marksLocation, marksBuffer);
     gl.uniform1f(aspectLocation, canvas.width / canvas.height);
     gl.uniform1f(timeLocation, seconds % 180);
@@ -179,6 +214,10 @@ export function createFireRenderer(canvas: HTMLCanvasElement): FireRenderer | un
   canvas.addEventListener("webglcontextlost", onLost);
   return {
     resize,
+    setScale(scale) {
+      quality = scale;
+      resize(width, height);
+    },
     draw,
     dispose() {
       canvas.removeEventListener("webglcontextlost", onLost);

@@ -1,4 +1,5 @@
 const englishMessages = new Map(Object.entries({
+  "Укажите ссылку или вставьте текст страницы.": "Paste a page link or the source text.",
   "Уже выполняются два исследования. Повторите через минуту.": "Two requests are already running. Try again in a minute.",
   "На странице мало доступного текста. Возможно, сайт требует JavaScript или вход. Вставьте текст вручную.": "There’s too little readable text on this page. Try pasting the relevant text.",
   "Для чтения в браузере нужен HTTPS. Укажите HTTPS-адрес или вставьте текст страницы.": "Use an HTTPS address to read the page in your browser, or paste the page text.",

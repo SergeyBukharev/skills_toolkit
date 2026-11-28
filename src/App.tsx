@@ -139,7 +139,9 @@ export default function App() {
   }, [page]);
 
   useEffect(() => {
-    const name = page === "terms"
+    const name = page === "create"
+      ? en ? "Create a skill for an AI agent from a website or text" : "Создать скилл из сайта или текста для ИИ-агента"
+      : page === "terms"
       ? en ? "Terms of use" : "Пользовательское соглашение"
       : page === "not-found"
       ? en ? "Page not found" : "Страница не найдена"
@@ -175,7 +177,7 @@ export default function App() {
       if (abort.signal.aborted) return;
       setPkg(data);
       setGeneratedId(data.id);
-      notify(en ? "Skill ready. Review the instructions before downloading." : "Скилл готов. Проверьте инструкции перед скачиванием.");
+      notify(en ? "Your draft is ready to review and download." : "Черновик готов. Проверьте инструкции и скачайте скилл.");
       if (window.matchMedia("(max-width: 650px)").matches) {
         requestAnimationFrame(() => document.getElementById("result-heading")?.scrollIntoView({ block: "start" }));
       }
@@ -282,7 +284,7 @@ export default function App() {
         {en ? "Skip to content" : "Перейти к содержимому"}
       </a>
       <header className="site-header">
-        <Brand href={href("create")} language={language} />
+        <Brand href={href("create")} language={language} route={page} />
         <nav aria-label={en ? "Main navigation" : "Основная навигация"}>
           {destinations.filter(({ id }) => !isStaticSite || id !== "templates").map((item) => (
             <a
@@ -341,13 +343,16 @@ export default function App() {
           {page === "create" ? (
             <>
               <section className="create-heading">
-                <h1>{en ? "Skill builder" : "Конструктор скиллов"}</h1>
-                <p>{en ? "Turn a web page into a skill you can edit and download." : "Соберите скилл из материалов сайта. Готовые инструкции можно отредактировать и скачать."}</p>
+                <h1>{en ? "Create a skill from a website or text" : "Скилл для ИИ-агента из сайта или текста"}</h1>
+                <p>{en
+                  ? "Paste a link or text. Skills Toolkit drafts your instructions and lists the sources. Review the result and download Markdown or a ZIP for Codex and Claude Code."
+                  : "Вставьте ссылку или текст. Skills Toolkit соберёт черновик инструкций и источники. Проверьте результат и скачайте Markdown или ZIP для Codex и Claude Code."}</p>
               </section>
               <div className="workspace">
                 <SourceForm
                   busy={busy}
                   onGenerate={generate}
+                  onClearError={() => setError("")}
                   onCancel={() => {
                     controller.current?.abort();
                     setBusy(false);

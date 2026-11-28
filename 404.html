@@ -12,12 +12,11 @@
       try {
         const savedTheme = localStorage.getItem("skills-toolkit-theme");
         if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
-        if (localStorage.getItem("skills-toolkit-language") === "en") root.lang = "en";
       } catch {}
-      if (root.dataset.theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#1a1c19";
+      if (root.dataset.theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#191b20";
     </script>
     <style>
-      html[data-theme="dark"] { background-color: #1a1c19; color: #f0eee5; color-scheme: dark; }
+      html[data-theme="dark"] { background-color: #191b20; color: #f0eee5; color-scheme: dark; }
     </style>
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>404 — Skills Toolkit</title>
@@ -27,6 +26,7 @@
       <main>
         <h1>404. Страница не найдена</h1>
         <p><a href="%BASE_URL%">Открыть Skills Toolkit</a></p>
+        <p><a href="%BASE_URL%guide/">Инструкция по установке скиллов</a></p>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>

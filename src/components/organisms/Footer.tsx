@@ -81,6 +81,10 @@ export function Footer({
         </a>
       </div>
       <p className="toolkit-footer__credit">
+        <a href={`${base}guide/`}>
+          {language === "ru" ? "Установка SKILL.md" : "Install SKILL.md"}
+        </a>
+        <span aria-hidden="true"> · </span>
         <a href={pageHref("terms", location.pathname, base)} className="toolkit-footer__terms">
           {language === "ru" ? "Пользовательское соглашение" : "Terms of use"}
         </a>

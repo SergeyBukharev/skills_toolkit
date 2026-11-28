@@ -1,28 +1,25 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
-
-const escapeXml = (text: string) =>
-  text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll('"', "&quot;");
+import { robotsText, sitemapXml, withSiteUrl } from "./shared/site-metadata.ts";
 
 function pagesMetadata(siteUrl: URL): Plugin {
   return {
     name: "pages-metadata",
     transformIndexHtml(html) {
-      return html.replaceAll(
-        "__SITE_URL__",
-        escapeXml(siteUrl.href.replace(/\/$/, "")),
-      );
+      return withSiteUrl(html, siteUrl);
     },
     generateBundle() {
       this.emitFile({
         type: "asset",
         fileName: "sitemap.xml",
-        source: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${escapeXml(siteUrl.href)}</loc></url></urlset>\n`,
+        source: sitemapXml(siteUrl),
       });
+      // Crawlers consult robots.txt at the host root. A project Pages site
+      // serves its own sitemap but does not control that host-root endpoint.
+      if (siteUrl.pathname === "/") {
+        this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsText(siteUrl) });
+      }
     },
   };
 }
@@ -41,6 +38,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           index: fileURLToPath(new URL("./index.html", import.meta.url)),
+          guide: fileURLToPath(new URL("./guide/index.html", import.meta.url)),
           notFound: fileURLToPath(new URL("./404.html", import.meta.url)),
         },
       },

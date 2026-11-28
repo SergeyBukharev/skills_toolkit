@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#efeee9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191b20" media="(prefers-color-scheme: dark)" />
+    <title>Как установить SKILL.md в Codex и Claude Code — Skills Toolkit</title>
+    <meta name="description" content="Где хранить SKILL.md, как вызвать скилл в Codex и Claude Code и когда нужен отдельный файл субагента. Инструкция с путями и примером запроса." />
+    <link rel="canonical" href="__SITE_URL__/guide/" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="stylesheet" href="/site-info.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:site_name" content="Skills Toolkit" />
+    <meta property="og:title" content="Как установить SKILL.md в Codex и Claude Code" />
+    <meta property="og:description" content="Пути, команды и пример первой задачи для скилла и субагента." />
+    <meta property="og:url" content="__SITE_URL__/guide/" />
+    <meta property="og:image" content="__SITE_URL__/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Обложка Skills Toolkit с логотипом и схемой создания скилла из источников" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Как установить SKILL.md в Codex и Claude Code" />
+    <meta name="twitter:description" content="Пути, команды и пример первой задачи для скилла и субагента." />
+    <meta name="twitter:image" content="__SITE_URL__/og.png" />
+    <meta name="twitter:image:alt" content="Обложка Skills Toolkit с логотипом и схемой создания скилла из источников" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Как установить SKILL.md в Codex и Claude Code",
+        "description": "Пути, команды и пример первой задачи для скилла и субагента.",
+        "url": "__SITE_URL__/guide/",
+        "inLanguage": "ru",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "Skills Toolkit",
+          "url": "__SITE_URL__/"
+        }
+      }
+    </script>
+  </head>
+  <body class="site-info-page">
+    <main class="site-info">
+      <p class="site-info__brand"><a href="%BASE_URL%">Skills Toolkit</a></p>
+      <h1>Как установить SKILL.md в Codex и Claude Code</h1>
+      <p class="site-info__lead">
+        Добавьте скилл в проект и вызовите его в запросе. Если задача повторяется,
+        агент сможет использовать те же инструкции в следующих сессиях.
+      </p>
+
+      <h2>Что такое SKILL.md</h2>
+      <p>
+        Это файл с именем, описанием и инструкциями скилла. В нём можно указать,
+        когда применять скилл, что проверить и в каком виде вернуть результат.
+        Примеры и источники можно хранить рядом в папке <code>references/</code>.
+      </p>
+
+      <h2>Куда положить файлы</h2>
+      <ol>
+        <li>В конструкторе выберите платформу и нажмите «Скачать ZIP».</li>
+        <li>Распакуйте архив и перенесите папки в корень проекта по инструкции из <code>README.md</code>.</li>
+        <li>Откройте проект в агенте и дайте ему небольшую задачу для проверки.</li>
+      </ol>
+      <div class="site-info__platforms">
+        <section aria-labelledby="codex">
+          <h3 id="codex">Codex</h3>
+          <p><code>.agents/skills/&lt;имя&gt;/SKILL.md</code></p>
+          <p>Вызовите скилл в запросе как <code>$&lt;имя&gt;</code>.</p>
+          <a href="https://learn.chatgpt.com/docs/build-skills">Документация Codex о скиллах</a>
+        </section>
+        <section aria-labelledby="claude">
+          <h3 id="claude">Claude Code</h3>
+          <p><code>.claude/skills/&lt;имя&gt;/SKILL.md</code></p>
+          <p>Вызовите скилл командой <code>/&lt;имя&gt;</code>.</p>
+          <a href="https://code.claude.com/docs/en/skills">Документация Claude Code о скиллах</a>
+        </section>
+      </div>
+
+      <h2>Что написать агенту</h2>
+      <p>Укажите скилл, добавьте исходные материалы и опишите результат.</p>
+      <blockquote>
+        <p>
+          <code>$check-design</code> Сверь макет с приложенной дизайн-системой.
+          Покажи три расхождения и для каждого укажи правило, которое ты проверил.
+        </p>
+      </blockquote>
+
+      <h2>Когда нужен субагент</h2>
+      <p>
+        Выберите «Для субагента», если исследование или проверку нужно поручить
+        отдельному исполнителю. При экспорте ZIP добавится файл его роли.
+        Для Codex это <code>.codex/agents/&lt;имя&gt;.toml</code>, для Claude Code
+        это <code>.claude/agents/&lt;имя&gt;.md</code>.
+      </p>
+
+      <h2>Что делать, если страницу нельзя прочитать</h2>
+      <p>
+        Выберите «Вставить текст» и добавьте нужный фрагмент. Это пригодится,
+        когда страница требует входа или браузер не может прочитать её по ссылке.
+      </p>
+      <p class="site-info__action"><a href="%BASE_URL%">Создать скилл в Skills Toolkit</a></p>
+    </main>
+  </body>
+</html>

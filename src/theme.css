@@ -21,34 +21,41 @@
   --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-fast: 145ms;
   --motion-normal: 220ms;
+  --motion-spring: cubic-bezier(0.25, 1.45, 0.45, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --motion-spring: linear(0, 0.23, 0.59, 0.85, 1.015, 1.071, 1.053, 1.025, 1.007, 1); }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #1a1c19;
-  --paper: #222520;
-  --surface: #292d26;
-  --panel: #282b25;
-  --control: #33372e;
-  --line: #454a3f;
-  --border-strong: #777e6f;
-  --ink: #f0eee5;
-  --muted: #b6bbae;
-  --accent: #ff9065;
-  --accent-dark: #ff9d76;
-  --accent-mild: #483227;
-  --focus: #a5cced;
-  --surface-float: #2d3129;
-  --shadow-float: 0 3px 8px #08090745, 0 14px 30px #08090755;
-  --tone-info: #b2d4ec;
-  --tone-success: #add0a9;
-  --tone-warning: #edc58d;
-  --tone-error: #ffba9f;
-  --tint-info: #2f3d45;
-  --tint-success: #334033;
-  --tint-warning: #40382b;
-  --tint-error: #442f29;
-  --skeleton-shine: #6067549a;
+  --canvas: #191b20;
+  --paper: #202329;
+  --surface: #282c34;
+  --panel: #23262d;
+  --control: #30353f;
+  --line: #444b58;
+  --border-strong: #8791a2;
+  --ink: #f5f1e9;
+  --muted: #b9bfcb;
+  --accent: #f69472;
+  --accent-dark: #ffb397;
+  --accent-mild: #45312f;
+  --focus: #a8ccff;
+  --surface-float: #282d37;
+  --shadow-float: 0 3px 10px #10111660, 0 18px 40px #0d0e156e;
+  --tone-info: #bfd7f7;
+  --tone-success: #b7dbbb;
+  --tone-warning: #f6ce91;
+  --tone-error: #ffc0ad;
+  --tint-info: #2d3c54;
+  --tint-success: #2d4039;
+  --tint-warning: #493c2f;
+  --tint-error: #4b3235;
+  --skeleton-shine: #626f8b82;
 }
+.brand__emblem,
+.brand__emblem img { display: block; flex: none; }
+.brand:active .brand__emblem img { transform: scale(.91); }
 .site-header__controls {
   display: flex;
   align-items: center;
@@ -97,9 +104,16 @@ select[data-gamepad-select] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.button {
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+    transform 270ms var(--motion-spring);
+}
+.button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.975);
+  transition-duration: var(--motion-fast), var(--motion-fast), 70ms;
+}
 details > summary::after { background: currentColor; transition: transform var(--motion-fast) var(--motion-out); }
-:root[data-theme="dark"] ::selection { background: #754d3c; color: var(--ink); }
+:root[data-theme="dark"] ::selection { background: #634a69; color: var(--ink); }
 :root[data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23b6bbae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 :root[data-theme="dark"] option { color: var(--ink); background: var(--surface); }
 :root[data-theme="dark"] .skip-link { color: var(--canvas); }
@@ -110,22 +124,23 @@ details > summary::after { background: currentColor; transition: transform var(-
 :root[data-theme="dark"] :is(.segmented button,.design-starters button,.file-picker,.export-format,.icon-button,.depth-selector label span,.voice-control__key) {
   color: var(--ink);
 }
-:root[data-theme="dark"] :is(.editor-voice .voice-control__key,.depth-selector label span,.button--secondary,.product-catalog__card) {
+:root[data-theme="dark"] :is(.editor-voice .voice-control__key,.depth-selector label span,.button--secondary) {
   background: var(--surface); border-color: var(--line); color: var(--ink); box-shadow: none;
 }
-:root[data-theme="dark"] :is(.segmented button[aria-pressed="true"],.design-starters button[aria-pressed="true"],.depth-selector input:checked + span,.product-catalog__card[aria-pressed="true"]) {
+:root[data-theme="dark"] :is(.segmented button[aria-pressed="true"],.design-starters button[aria-pressed="true"],.depth-selector input:checked + span) {
   background: var(--accent-mild); color: var(--accent-dark); border-color: var(--accent-dark); box-shadow: none;
 }
-:root[data-theme="dark"] :is(.field__hint,.form-footnote,.export-note,.export-note a,.editor-viewbar__meta,.editor-status,.code-line__number,.source-list small,.library-item small,.product-catalog__card small,.voice-control__preview) { color: var(--muted); }
+:root[data-theme="dark"] :is(.field__hint,.form-footnote,.export-note,.export-note a,.editor-viewbar__meta,.editor-status,.code-line__number,.source-list small,.library-item small,.voice-control__preview) { color: var(--muted); }
 :root[data-theme="dark"] :is(.input-icon > svg,.source-list a,.code-line code,.code-line code.code-heading,.code-line code.code-list) { color: var(--ink); }
 :root[data-theme="dark"] :is(.markdown-preview a,.code-line code.code-property) { color: var(--accent-dark); }
 :root[data-theme="dark"] :is(.markdown-preview pre,.markdown-preview blockquote,.empty-state,.voice-control__feedback,.library-item__open:hover,.button--secondary:hover:not(:disabled),.button--ghost:hover:not(:disabled),.editor-voice .voice-control__key:hover,.icon-button:hover) {
   background: var(--control); border-color: var(--line); color: var(--ink);
 }
 :root[data-theme="dark"] :is(.button--ghost,.button--dark) { color: var(--ink); }
-:root[data-theme="dark"] .button--dark { background: #3d4d39; border-color: #586b53; }
-:root[data-theme="dark"] .button--dark:hover:not(:disabled) { background: #4a5b45; }
-:root[data-theme="dark"] .catalog-art { background: #eeeae1; }
+:root[data-theme="dark"] .button--dark { background: #353e4f; border-color: #526078; }
+:root[data-theme="dark"] .button--dark:hover:not(:disabled) { background: #424e65; }
+:root[data-theme="dark"] .button--primary { background-color: #ed9678; border-color: #f1a48c; color: #211713; }
+:root[data-theme="dark"] .button--primary:hover:not(:disabled) { background-color: #f9ad92; }
 :root[data-theme="dark"] .upgrade-dialog { background: var(--paper); color: var(--ink); border-color: var(--line); }
 :root[data-theme="dark"] .upgrade-dialog__body :is(p,small) { color: var(--muted); }
 .hint-popover { box-shadow: var(--shadow-float); background: var(--surface-float); }

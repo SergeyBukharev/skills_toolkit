@@ -34,6 +34,20 @@
 .source-panel .source-panel__error {
   margin-block: 0.5rem 0.75rem;
 }
+.source-panel__error p {
+  line-height: 1.55;
+  margin-bottom: 0.5rem;
+}
+.source-panel .manual-source {
+  display: grid;
+  gap: 0.7rem;
+  margin-block: 0 0.2rem;
+}
+.source-panel .manual-source > p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin: 0 0 0.2rem;
+}
 
 :root[data-theme="dark"] .source-panel .example-link {
   color: var(--muted);

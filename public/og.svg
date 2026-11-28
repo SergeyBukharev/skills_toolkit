@@ -9,13 +9,18 @@
   </defs>
   <rect width="1200" height="630" fill="#efeee9"/>
   <path d="M64 144h1072M64 552h1072" stroke="#cecec1"/>
-  <svg x="64" y="56" width="52" height="52" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#f45b25"/><path d="M19 18h16v7H24v6h11v15H19v-7h10v-3H19zm19 0h10v7h-3v21h-7V25h-3v-7z" fill="#fff"/>
+  <svg x="64" y="56" width="52" height="52" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="15" fill="#b7422c"/>
+  <path d="m14 38 18-23 18 23-18 11Z" fill="#fff6e9"/>
+  <path d="M32 15v20l18 3Z" fill="#f4bc9f"/>
+  <path d="m14 38 18-3 18 3-18 11Z" fill="#fbe1c9"/>
+
 </svg>
   <g font-family="Arial,sans-serif" fill="#252622">
     <text x="132" y="94" font-size="32" font-weight="600" letter-spacing="-1.4">Skills Toolkit</text>
     <text x="62" y="298" font-size="70" font-weight="600" letter-spacing="-3">Скиллы из</text>
-    <text x="62" y="375" font-size="70" letter-spacing="-3">материалов сайта.</text>
-    <text x="65" y="452" font-size="25" fill="#54564d">Для Codex, Claude и других агентов</text>
+    <text x="62" y="375" font-size="70" letter-spacing="-3">сайта или текста</text>
+    <text x="65" y="452" font-size="25" fill="#54564d">Для Codex и Claude Code</text>
   </g>
   <rect x="748" y="192" width="387" height="306" rx="18" fill="url(#case)" stroke="#bebfb2"/>
   <circle cx="767" cy="212" r="3" fill="#87897d"/>

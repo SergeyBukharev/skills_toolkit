@@ -4,13 +4,11 @@ import { isStaticSite } from "../../lib/generate.ts";
 import { GuideStepDiagram } from "./GuideStepDiagram.tsx";
 import "./Guide.css";
 
-const catalogLink = isStaticSite
-  ? "http://localhost:4310/#templates"
-  : "#templates";
+const catalogLink = "#templates";
 
 const copy = {
   ru: {
-    title: "Скиллы и субагенты",
+    title: "Как установить скилл",
     intro:
       "Скачайте скилл, добавьте его в проект и дайте агенту первую задачу.",
     create: "Открыть конструктор",
@@ -30,9 +28,8 @@ const copy = {
     exportTitle: "Скачайте ZIP",
     exportText: (
       <>
-        Создайте скилл или откройте <a href={catalogLink}>шаблон</a> в
-        редакторе. В поле «Экспорт для» выберите Codex или Claude и нажмите
-        «Скачать ZIP».
+        Создайте скилл{!isStaticSite && <> или откройте <a href={catalogLink}>шаблон</a></>}.
+        Выберите Codex или Claude в меню «Для установки в» и нажмите «Скачать ZIP».
       </>
     ),
     installTitle: "Добавьте скилл в проект",
@@ -81,7 +78,7 @@ const copy = {
     megaInstall: (
       <>
         Если вы ещё выбираете метод, откройте{" "}
-        <a href={catalogLink}>«Шаблоны»</a> и нажмите «Скачать мегаскилл».
+        <a href={catalogLink}>«Шаблоны»</a> и нажмите «Скачать набор».
         Откройте <code>README.md</code> и перенесите папку{" "}
         <code>lean-agile-mindset</code> целиком в каталог скиллов вашей платформы.
         Встроенный указатель помогает агенту подобрать инструкции.
@@ -96,11 +93,11 @@ const copy = {
       </>
     ),
     megaAlternatives:
-      "Если метод уже выбран, установите его отдельно. Кнопка «Скачать каталог» выгружает отдельные папки методов.",
+      "Если вам нужен один метод, откройте его в редакторе и скачайте ZIP. Кнопка «Скачать все шаблоны» выгружает коллекцию.",
     agentTitle: "Создание скилла для субагента",
     agentSetup: (
       <>
-        В конструкторе выберите «Для субагента» и роль исследователя или
+        В конструкторе выберите «Субагенту» и роль исследователя или
         ревьюера. В ZIP для Codex и Claude Code будут папка скилла и отдельный
         файл субагента. Имена и пути ищите в <code>README.md</code>.
       </>
@@ -126,7 +123,7 @@ const copy = {
       "Выберите «Вставить текст» и скопируйте нужный фрагмент страницы. Это пригодится, если сайт требует входа или блокирует чтение из браузера.",
   },
   en: {
-    title: "Skills and subagents",
+    title: "How to install a skill",
     intro:
       "Download a skill, add it to your project, and give your agent a first task.",
     create: "Open the builder",
@@ -146,9 +143,8 @@ const copy = {
     exportTitle: "Download the ZIP",
     exportText: (
       <>
-        Create a skill or open a <a href={catalogLink}>template</a> in the
-        editor. Select Codex or Claude under “Export for” and click “Download
-        ZIP.”
+        Create a skill{!isStaticSite && <> or open a <a href={catalogLink}>template</a></>}.
+        Choose Codex or Claude under “Install in” and click “Download ZIP.”
       </>
     ),
     installTitle: "Add the skill to your project",
@@ -197,7 +193,7 @@ const copy = {
     megaInstall: (
       <>
         If you’re still choosing a method, open{" "}
-        <a href={catalogLink}>Templates</a> and select “Download mega-skill.”
+        <a href={catalogLink}>Templates</a> and select “Download collection.”
         Open <code>README.md</code> and move the entire{" "}
         <code>lean-agile-mindset</code> folder to your platform’s skills
         directory. Its index helps the agent pick the right instructions.
@@ -211,7 +207,7 @@ const copy = {
       </>
     ),
     megaAlternatives:
-      "If you’ve already picked a method, install it on its own. “Download catalog” gives you a separate folder for each method.",
+      "If you need one method, open it in the editor and download its ZIP. “Download all templates” exports the collection.",
     agentTitle: "Create a skill for a subagent",
     agentSetup: (
       <>
@@ -275,7 +271,7 @@ export function Guide({
               {text.create}
               <ArrowRight size={16} aria-hidden="true" />
             </Button>
-            <a href={catalogLink}>{text.templates}</a>
+            {!isStaticSite && <a href={catalogLink}>{text.templates}</a>}
           </div>
         </div>
         <dl className="install-guide__terms">
@@ -382,12 +378,14 @@ export function Guide({
       </section>
 
       <div className="install-guide__more">
-        <section aria-labelledby="mega-skill-heading">
-          <h2 id="mega-skill-heading">{text.megaTitle}</h2>
-          <p>{text.megaInstall}</p>
-          <p>{text.megaCall}</p>
-          <p>{text.megaAlternatives}</p>
-        </section>
+        {!isStaticSite && (
+          <section aria-labelledby="mega-skill-heading">
+            <h2 id="mega-skill-heading">{text.megaTitle}</h2>
+            <p>{text.megaInstall}</p>
+            <p>{text.megaCall}</p>
+            <p>{text.megaAlternatives}</p>
+          </section>
+        )}
         <section aria-labelledby="delegation-heading">
           <h2 id="delegation-heading">{text.agentTitle}</h2>
           <p>{text.agentSetup}</p>
