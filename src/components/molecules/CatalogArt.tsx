@@ -27,15 +27,15 @@ export function playCover(container: HTMLElement, mode: "card" | "preview" = "ca
   void import("./crt-wave.ts").then(({ playCrtWave }) => playCrtWave(cover, start, duration * 1000)).catch(() => {});
 }
 
-export function playCoverOnPointer(event: PointerEvent<HTMLButtonElement>) {
+export function playCoverOnPointer(event: PointerEvent<HTMLElement>) {
   if (event.pointerType !== "touch") playCover(event.currentTarget);
 }
 
-export function playCoverOnTouch(event: PointerEvent<HTMLButtonElement>) {
+export function playCoverOnTouch(event: PointerEvent<HTMLElement>) {
   if (event.pointerType === "touch") playCover(event.currentTarget);
 }
 
-export function playCoverOnFocus(event: FocusEvent<HTMLButtonElement>) {
+export function playCoverOnFocus(event: FocusEvent<HTMLElement>) {
   if (event.currentTarget.matches(":focus-visible")) playCover(event.currentTarget);
 }
 

@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import { pageZoom } from "../../lib/phone-viewport.ts";
 import "./SelectMenu.css";
 
 type Option<T extends string> = { value: T; label: string; searchText?: string };
@@ -68,23 +69,25 @@ export function SelectMenu<T extends string>({
     const place = () => {
       const rect = anchor.getBoundingClientRect();
       const viewport = window.visualViewport;
-      const left = (viewport?.offsetLeft ?? 0) + 8;
-      const right = left + (viewport?.width ?? document.documentElement.clientWidth) - 16;
-      const top = (viewport?.offsetTop ?? 0) + 8;
-      const bottom = top + (viewport?.height ?? window.innerHeight) - 16;
+      const zoom = popup.currentCSSZoom ?? pageZoom();
+      const inset = 8 * zoom;
+      const left = (viewport?.offsetLeft ?? 0) + inset;
+      const right = left + (viewport?.width ?? document.documentElement.clientWidth) - 2 * inset;
+      const top = (viewport?.offsetTop ?? 0) + inset;
+      const bottom = top + (viewport?.height ?? window.innerHeight) - 2 * inset;
       if (rect.bottom <= top || rect.top >= bottom) {
         close();
         return;
       }
-      const gap = 5;
+      const gap = 5 * zoom;
       const below = bottom - rect.bottom - gap;
       const above = rect.top - top - gap;
-      const opensAbove = below < 240 && above > below;
-      const width = Math.min(Math.max(menuWidth, rect.width), right - left);
-      popup.style.left = `${Math.max(left, Math.min(rect.left, right - width))}px`;
-      popup.style.top = `${opensAbove ? rect.top - gap : rect.bottom + gap}px`;
-      popup.style.width = `${width}px`;
-      popup.style.maxHeight = `${Math.max(1, Math.min(opensAbove ? above : below, 360))}px`;
+      const opensAbove = below < 240 * zoom && above > below;
+      const width = Math.min(Math.max(menuWidth * zoom, rect.width), right - left);
+      popup.style.left = `${Math.max(left, Math.min(rect.left, right - width)) / zoom}px`;
+      popup.style.top = `${(opensAbove ? rect.top - gap : rect.bottom + gap) / zoom}px`;
+      popup.style.width = `${width / zoom}px`;
+      popup.style.maxHeight = `${Math.max(1, Math.min((opensAbove ? above : below) / zoom, 360))}px`;
       popup.dataset.above = String(opensAbove);
     };
 
@@ -97,8 +100,8 @@ export function SelectMenu<T extends string>({
       place();
     };
     const viewport = window.visualViewport;
-    place();
     if (nativePopover) popup.showPopover();
+    place();
     window.addEventListener("pointerdown", dismiss, true);
     window.addEventListener("scroll", reposition, { capture: true, passive: true });
     window.addEventListener("resize", place);

@@ -2,6 +2,14 @@ import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState
 import { ArrowRight, Moon, Sun } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import type { GenerateInput, SkillPackage } from "../shared/types.ts";
+import {
+  buildPublicTemplatePackage,
+  publicTemplateForEditor,
+  publicTemplateForPath,
+  publicTemplatePath,
+  templateSections,
+  type PublicTemplate,
+} from "../shared/public-templates.ts";
 import type { GenerationStage } from "../shared/generation-progress.ts";
 import { Brand } from "./components/atoms/Brand.tsx";
 import { Button } from "./components/atoms/Button.tsx";
@@ -28,12 +36,17 @@ const loadTour = () => import("./components/organisms/Onboarding.tsx");
 const Library = lazy(() => loadLibrary().then(({ Library }) => ({ default: Library })));
 const Guide = lazy(() => loadGuide().then(({ Guide }) => ({ default: Guide })));
 const ProductCatalog = lazy(() => loadTemplates().then(({ ProductCatalog }) => ({ default: ProductCatalog })));
+const TemplateDetail = lazy(() => loadTemplates().then(({ TemplateDetail }) => ({ default: TemplateDetail })));
 const Onboarding = lazy(() => loadTour().then(({ Onboarding }) => ({ default: Onboarding })));
 const Terms = lazy(() => import("./components/organisms/Terms.tsx").then(({ Terms }) => ({ default: Terms })));
 const NotFound = lazy(() => import("./components/organisms/NotFound.tsx").then(({ NotFound }) => ({ default: NotFound })));
 
 const base = import.meta.env.BASE_URL;
-const getPage = () => routeFor(location.pathname, location.hash, base);
+const getAddress = () => ({ pathname: location.pathname, hash: location.hash });
+
+function templatePackage(template: PublicTemplate) {
+  return buildPublicTemplatePackage(template, new URL(`${base}${publicTemplatePath(template.slug)}`, location.origin).href);
+}
 const href = (page: Page) => pageHref(page, location.pathname, base);
 const destinations = [
   { id: "create", ru: "Конструктор", en: "Builder" },
@@ -95,8 +108,13 @@ class ScreenBoundary extends Component<{ children: ReactNode; en: boolean }, { f
 }
 
 export default function App() {
-  const [page, setPage] = useState(getPage);
-  const [pkg, setPkg] = useState<SkillPackage>(example);
+  const [address, setAddress] = useState(getAddress);
+  const page = routeFor(address.pathname, address.hash, base);
+  const activeTemplate = page === "template-detail" ? publicTemplateForPath(address.pathname, base) : undefined;
+  const [pkg, setPkg] = useState<SkillPackage>(() => {
+    const template = page === "create" ? publicTemplateForEditor(address.hash) : undefined;
+    return template ? templatePackage(template) : example;
+  });
   const [library, setLibrary] = useState(readLibrary);
   const [busy, setBusy] = useState(false);
   const [generationStage, setGenerationStage] = useState<GenerationStage>("reading");
@@ -111,7 +129,11 @@ export default function App() {
   const main = useRef<HTMLElement>(null);
   const controller = useRef<AbortController | null>(null);
   const previousPage = useRef(page);
-  const editorToReveal = useRef<{ id: string; focusOnDesktop: boolean } | null>(null);
+  const lastAddress = useRef(address);
+  const linkedDraft = useRef(page === "create" ? publicTemplateForEditor(address.hash)?.slug : undefined);
+  const editorToReveal = useRef<{ id: string; focusOnDesktop: boolean } | null>(
+    pkg.mode === "template" ? { id: pkg.id, focusOnDesktop: true } : null,
+  );
 
   useEffect(() => {
     const health = new AbortController();
@@ -129,7 +151,16 @@ export default function App() {
           if (!health.signal.aborted) setLocalFeatures(false);
         });
     }
-    const handle = () => setPage(getPage());
+    const followPageLink = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("#root a[href]") : null;
+      if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      const destination = new URL(link.href);
+      if (destination.origin !== location.origin || destination.pathname === location.pathname ||
+        destination.search || routeFor(destination.pathname, destination.hash, base) === "not-found") return;
+      event.preventDefault();
+      pushAddress(destination);
+    };
     const pointerFocus = () => {
       document.documentElement.dataset.focusInput = "pointer";
     };
@@ -138,17 +169,18 @@ export default function App() {
         delete document.documentElement.dataset.focusInput;
       }
     };
-    window.addEventListener("hashchange", handle);
+    window.addEventListener("hashchange", updateLocation);
+    window.addEventListener("popstate", updateLocation);
+    document.addEventListener("click", followPageLink);
     window.addEventListener("pointerdown", pointerFocus, true);
     window.addEventListener("keydown", keyboardFocus, true);
     const stopGamepad = installGamepadNavigation(() => {
-      if (getPage() === "create") return;
-      const destination = href("create");
-      if (destination.startsWith("#")) location.hash = destination;
-      else location.assign(destination);
+      if (routeFor(location.pathname, location.hash, base) !== "create") navigate("create");
     });
     return () => {
-      window.removeEventListener("hashchange", handle);
+      window.removeEventListener("hashchange", updateLocation);
+      window.removeEventListener("popstate", updateLocation);
+      document.removeEventListener("click", followPageLink);
       window.removeEventListener("pointerdown", pointerFocus, true);
       window.removeEventListener("keydown", keyboardFocus, true);
       health.abort();
@@ -174,6 +206,10 @@ export default function App() {
   useEffect(() => {
     const name = page === "create"
       ? en ? "Create a skill for an AI agent from a website or text" : "Создать скилл из сайта или текста для ИИ-агента"
+      : page === "templates"
+      ? en ? "Skill templates for AI agents" : "Шаблоны скиллов для ИИ-агентов"
+      : page === "template-detail"
+      ? activeTemplate && `${activeTemplate.title} — ${templateSections[activeTemplate.sections[0]][language][0]}`
       : page === "terms"
       ? en ? "Terms of use" : "Пользовательское соглашение"
       : page === "tour"
@@ -182,19 +218,39 @@ export default function App() {
       ? en ? "Page not found" : "Страница не найдена"
       : destinations.find((entry) => entry.id === page)?.[language];
     document.title = name ? `${name} — Skills Toolkit` : "Skills Toolkit";
-  }, [en, language, page]);
+  }, [activeTemplate, en, language, page]);
 
   function notify(text: string, tone: FeedbackTone = "success") {
     toast[tone](text, { id: text, duration: tone === "error" || tone === "warning" ? 8500 : 4500 });
   }
+  function updateLocation() {
+    const next = getAddress();
+    if (next.pathname === lastAddress.current.pathname && next.hash === lastAddress.current.hash) return;
+    lastAddress.current = next;
+    if (routeFor(next.pathname, next.hash, base) === "create") {
+      const template = publicTemplateForEditor(next.hash);
+      if (template && linkedDraft.current !== template.slug) {
+        showPackage(templatePackage(template));
+        linkedDraft.current = template.slug;
+      }
+    }
+    setAddress(next);
+  }
+
+  function pushAddress(destination: string | URL) {
+    history.pushState(null, "", destination);
+    updateLocation();
+    window.dispatchEvent(new Event("toolkit:navigate"));
+  }
+
   function navigate(next: Page) {
     const destination = href(next);
-    if (!destination.startsWith("#")) {
-      location.assign(destination);
-      return;
+    if (destination.startsWith("#")) {
+      location.hash = destination;
+      updateLocation();
+    } else {
+      pushAddress(destination);
     }
-    location.hash = destination;
-    setPage(next);
     window.scrollTo(0, 0);
   }
   async function generate(input: GenerateInput) {
@@ -211,6 +267,7 @@ export default function App() {
       });
       if (abort.signal.aborted) return;
       editorToReveal.current = { id: data.id, focusOnDesktop: false };
+      linkedDraft.current = undefined;
       setPkg(data);
       setGeneratedId(data.id);
       notify(en ? "Your draft is ready to review and download." : "Черновик готов. Проверьте инструкции и скачайте скилл.");
@@ -256,13 +313,17 @@ export default function App() {
       else notify(en ? "Skill saved to the library." : "Скилл сохранён в библиотеке.");
     }
   }
-  function openPackage(item: SkillPackage) {
+  function showPackage(item: SkillPackage) {
+    linkedDraft.current = undefined;
     controller.current?.abort();
     setBusy(false);
     setError("");
     setGeneratedId(undefined);
     editorToReveal.current = { id: item.id, focusOnDesktop: true };
     setPkg(item);
+  }
+  function openPackage(item: SkillPackage) {
+    showPackage(item);
     navigate("create");
   }
   function deletePackage(id: string) {
@@ -316,7 +377,7 @@ export default function App() {
             <a
               href={href(item.id)}
               key={item.id}
-              aria-current={page === item.id ? "page" : undefined}
+              aria-current={page === item.id || (item.id === "templates" && page === "template-detail") ? "page" : undefined}
               onMouseEnter={() => prefetch(item.id, localFeatures === true)}
               onFocus={() => prefetch(item.id, localFeatures === true)}
               onTouchStart={() => prefetch(item.id, localFeatures === true)}
@@ -413,15 +474,13 @@ export default function App() {
           ) : page === "library" ? (
             <Library items={library} onOpen={openPackage} onDelete={deletePackage} onCreate={() => navigate("create")} language={language} localFeatures={localFeatures === true} />
           ) : page === "templates" ? (
-            localFeatures === null ? (
-              <PageSkeleton label={en ? "Loading templates" : "Загружаем шаблоны"} />
-            ) : (
-              <ProductCatalog onOpen={openPackage} onGetMega={() => setUpgrade("mega")} tourHref={href("tour")} language={language} available={localFeatures} />
-            )
+            <ProductCatalog onOpen={openPackage} onGetMega={() => setUpgrade("mega")} tourHref={href("tour")} language={language} available={localFeatures === true} />
+          ) : activeTemplate ? (
+            <TemplateDetail template={activeTemplate} language={language} />
           ) : page === "tour" ? (
             <Onboarding language={language} builderHref={href("create")} templatesHref={href("templates")} guideHref={href("guide")} />
           ) : page === "guide" ? (
-            <Guide onCreate={() => navigate("create")} language={language} showTemplates={localFeatures === true} />
+            <Guide onCreate={() => navigate("create")} language={language} showTemplates />
           ) : page === "terms" ? (
             <Terms language={language} />
           ) : (

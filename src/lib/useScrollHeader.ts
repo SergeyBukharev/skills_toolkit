@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { pageZoom } from "./phone-viewport.ts";
 
 const hideDistance = 12;
 const revealDistance = 8;
@@ -24,15 +25,16 @@ export function useScrollHeader() {
       let next = isHidden;
 
       // Compare against the last turning point to ignore small scroll reversals.
-      if (y <= headerHeight) {
+      const zoom = pageZoom();
+      if (y <= headerHeight * zoom) {
         turningPoint = y;
         next = false;
       } else if (isHidden) {
         turningPoint = Math.max(turningPoint, y);
-        next = turningPoint - y < revealDistance;
+        next = turningPoint - y < revealDistance * zoom;
       } else {
         turningPoint = Math.min(turningPoint, y);
-        next = y - turningPoint >= hideDistance;
+        next = y - turningPoint >= hideDistance * zoom;
       }
 
       if (next !== isHidden) {

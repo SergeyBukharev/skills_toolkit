@@ -171,7 +171,7 @@
   }
 }
 
-@media (pointer: coarse), (max-width: 650px) {
+@media (pointer: coarse), (max-width: 650px), (max-device-width: 650px) {
   .voice-control__key kbd {
     display: none;
   }

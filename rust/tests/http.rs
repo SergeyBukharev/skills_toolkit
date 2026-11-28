@@ -307,3 +307,50 @@ async fn generation_preserves_streaming_and_holds_capacity_until_drop() {
     assert_eq!(available.status(), StatusCode::OK);
     worker.abort();
 }
+
+#[tokio::test]
+async fn serves_public_template_documents_and_the_generated_sitemap() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = settings(dir.path());
+    let templates = config.dist_dir.join("templates");
+    std::fs::create_dir_all(templates.join("kanban")).unwrap();
+    std::fs::write(templates.join("index.html"), "<h1>Templates</h1>").unwrap();
+    std::fs::write(
+        templates.join("kanban/index.html"),
+        "<link rel=\"canonical\" href=\"__SITE_URL__/templates/kanban/\"><h1>Kanban</h1>",
+    )
+    .unwrap();
+    std::fs::write(
+        config.dist_dir.join("sitemap.xml"),
+        "<urlset><url><loc>__SITE_URL__/templates/kanban/</loc></url></urlset>",
+    )
+    .unwrap();
+
+    let app = router(config).await.unwrap();
+    let catalog = app.clone().oneshot(request("/templates/")).await.unwrap();
+    assert_eq!(catalog.status(), StatusCode::OK);
+    let redirect = app
+        .clone()
+        .oneshot(request("/templates/kanban"))
+        .await
+        .unwrap();
+    assert_eq!(redirect.status(), StatusCode::PERMANENT_REDIRECT);
+    assert_eq!(redirect.headers()[header::LOCATION], "/templates/kanban/");
+    let detail = app
+        .clone()
+        .oneshot(request("/templates/kanban/"))
+        .await
+        .unwrap();
+    assert_eq!(detail.status(), StatusCode::OK);
+    assert!(
+        String::from_utf8_lossy(&to_bytes(detail.into_body(), 1024).await.unwrap())
+            .contains("http://localhost:4310/templates/kanban/")
+    );
+    let sitemap = app.clone().oneshot(request("/sitemap.xml")).await.unwrap();
+    assert!(
+        String::from_utf8_lossy(&to_bytes(sitemap.into_body(), 1024).await.unwrap())
+            .contains("<loc>http://localhost:4310/templates/kanban/</loc>")
+    );
+    let missing = app.oneshot(request("/templates/unknown/")).await.unwrap();
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+}

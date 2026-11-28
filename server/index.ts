@@ -4,6 +4,13 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { createApp } from "./app.ts";
 import { robotsText, sitemapXml, withSiteUrl } from "../shared/site-metadata.ts";
+import {
+  isPublicCatalogPath,
+  publicCatalogPath,
+  publicTemplateForPath,
+  publicTemplatePath,
+} from "../shared/public-templates.ts";
+import { renderTemplatesDocument } from "../shared/templates-document.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const app = createApp();
@@ -21,10 +28,21 @@ app.get("/guide", (req, res, next) => {
   if (req.path === "/guide") res.redirect(308, "/guide/");
   else next();
 });
+app.get(/^\/templates(?:\/[a-z0-9-]+)?$/, (req, res, next) => {
+  if (isPublicCatalogPath(req.path, "/") || publicTemplateForPath(req.path, "/")) {
+    res.redirect(308, req.path + "/");
+  } else {
+    next();
+  }
+});
+const templatesIndex = publicCatalogPath + "index.html";
 const production = process.argv.includes("--production");
 function documentFor(pathname: string) {
   if (pathname === "/" || pathname === "/index.html") return "index.html";
   if (pathname === "/guide/" || pathname === "/guide/index.html") return "guide/index.html";
+  if (isPublicCatalogPath(pathname, "/")) return templatesIndex;
+  const template = publicTemplateForPath(pathname, "/");
+  if (template) return publicTemplatePath(template.slug) + "index.html";
 }
 if (production) {
   const dist = path.join(root, "dist");
@@ -54,7 +72,11 @@ if (production) {
     try {
       const document = documentFor(req.path);
       const file = document ?? "404.html";
-      const html = await readFile(path.join(root, file), "utf8");
+      const isTemplate = file.startsWith(publicCatalogPath);
+      const shell = await readFile(path.join(root, isTemplate ? templatesIndex : file), "utf8");
+      const html = isTemplate
+        ? renderTemplatesDocument(shell, "/", publicTemplateForPath(req.path, "/"))
+        : shell;
       res
         .status(document ? 200 : 404)
         .type("html")

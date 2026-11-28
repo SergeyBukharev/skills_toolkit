@@ -322,7 +322,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-device-width: 760px) {
   .not-found {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
@@ -334,7 +334,7 @@
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 390px), (max-device-width: 390px) {
   .not-found__controls {
     flex-wrap: wrap;
     padding: 8px 1px 0;

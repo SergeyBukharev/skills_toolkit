@@ -1,9 +1,10 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { publicCatalogPath } from "../../../shared/public-templates.ts";
 import { Button } from "../atoms/Button.tsx";
 import { GuideStepDiagram } from "./GuideStepDiagram.tsx";
 import "./Guide.css";
 
-const catalogLink = "#templates";
+const catalogLink = import.meta.env.BASE_URL + publicCatalogPath;
 
 const copy = {
   ru: {

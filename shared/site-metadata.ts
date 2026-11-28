@@ -1,12 +1,14 @@
-const publicDocuments = ["", "guide/"] as const;
+import { publicCatalogPath, publicTemplatePath, publicTemplates } from "./public-templates.ts";
+
+const publicDocuments = ["", "guide/", publicCatalogPath, ...publicTemplates.map(({ slug }) => publicTemplatePath(slug))];
 
 export function escapeXml(text: string) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 }
 
-export function sitemapXml(siteUrl: URL) {
+export function sitemapXml(siteUrl?: URL) {
   const locations = publicDocuments.map((route) => (
-    `  <url><loc>${escapeXml(new URL(route, siteUrl).href)}</loc></url>`
+    `  <url><loc>${siteUrl ? escapeXml(new URL(route, siteUrl).href) : `__SITE_URL__/${route}`}</loc></url>`
   ));
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

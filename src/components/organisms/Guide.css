@@ -369,7 +369,7 @@
   padding-inline-start: 1.3rem;
 }
 
-@media (max-width: 680px), (max-width: 1100px) and (orientation: portrait) and (hover: none) and (pointer: coarse) {
+@media (max-width: 680px), (max-device-width: 680px), (max-width: 1100px) and (orientation: portrait) and (hover: none) and (pointer: coarse) {
   .guide.install-guide {
     gap: 2.25rem;
   }

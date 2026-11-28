@@ -47,3 +47,18 @@ test("a held turbo flame accelerates burn without restoring damaged paper", () =
     assert(turbo.pixels[index] >= previous[index]);
   }
 });
+
+test("dry paper burns through sooner while damp fibres smolder longer", () => {
+  const dry = createBurnModel(() => 0.95);
+  const damp = createBurnModel(() => 0.05);
+  const center = (Math.floor(dry.height / 2) * dry.width + Math.floor(dry.width / 2)) * 4;
+  for (const sheet of [dry, damp]) {
+    sheet.ignite({ x: 0.5, y: 0.5 });
+    sheet.step(0.45);
+  }
+  assert(dry.pixels[center] > damp.pixels[center]);
+
+  for (const sheet of [dry, damp]) sheet.step(0.55);
+  assert.equal(dry.pixels[center + 1], 0);
+  assert(damp.pixels[center + 1] > 40);
+});

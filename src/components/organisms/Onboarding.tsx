@@ -2,6 +2,8 @@ import { useId, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
+  Ellipsis,
+  Eye,
   FileCode2,
   FolderArchive,
   Globe,
@@ -43,17 +45,17 @@ const copy = {
       editor: {
         label: "Редактор",
         heading: "Проверьте инструкции",
-        tip: "Выберите файл в меню над редактором. Отредактируйте Markdown или проверьте результат во вкладке «Просмотр».",
+        tip: "Выберите файл в панели редактора. Чтобы увидеть, как выглядит Markdown, нажмите значок глаза.",
       },
       templates: {
         label: "Шаблоны",
         heading: "Возьмите готовый метод",
-        tip: "В локальном каталоге выберите раздел или найдите метод по названию. Откройте карточку, чтобы проверить, подходит ли шаблон для задачи.",
+        tip: "Выберите раздел каталога или найдите метод по названию. Откройте карточку, чтобы проверить, подходит ли шаблон для задачи.",
       },
       export: {
         label: "Экспорт",
         heading: "Сохраните или скачайте скилл",
-        tip: "Сохраните скилл в библиотеке браузера или выберите платформу и скачайте ZIP для установки в проект.",
+        tip: "Сохраните скилл кнопкой в панели редактора. Для установки в проект выберите агента и скачайте ZIP.",
       },
     },
     sample: {
@@ -63,9 +65,6 @@ const copy = {
       url: "Ссылка на страницу",
       task: "Что должен делать агент",
       example: "Проверяй навигацию и отмечай, где не виден следующий шаг.",
-      edit: "Редактор",
-      preview: "Просмотр",
-      markdown: "Исходник",
       markdownTitle: "Проверка навигации",
       markdownTask: "Проверь пути к основным экранам.",
       markdownResult: "Отметь, где не виден следующий шаг.",
@@ -73,8 +72,6 @@ const copy = {
       research: "Поиск идей и исследования",
       team: "Работа в команде",
       install: "Для установки в",
-      save: "Сохранить",
-      markdownDownload: "Скачать SKILL.md",
       archiveDownload: "Скачать ZIP",
     },
   },
@@ -96,17 +93,17 @@ const copy = {
       editor: {
         label: "Editor",
         heading: "Review the instructions",
-        tip: "Choose a file in the menu above the editor. Edit the Markdown or check how it looks in Preview.",
+        tip: "Choose a file in the editor toolbar. Use the eye button to preview the Markdown.",
       },
       templates: {
         label: "Templates",
         heading: "Start from an existing method",
-        tip: "In the local catalog, browse categories or search by name. Open a card to see if the template fits your task.",
+        tip: "Browse catalog categories or search by name. Open a card to see if the template fits your task.",
       },
       export: {
         label: "Export",
         heading: "Save or download the skill",
-        tip: "Save the skill in your browser library, or choose Codex or Claude and download the ZIP to install in your project.",
+        tip: "Save the skill from the editor toolbar. To install the skill in your project, choose your agent and download the ZIP.",
       },
     },
     sample: {
@@ -116,9 +113,6 @@ const copy = {
       url: "Page URL",
       task: "What should the agent do?",
       example: "Review navigation and flag unclear next steps.",
-      edit: "Editor",
-      preview: "Preview",
-      markdown: "Source",
       markdownTitle: "Navigation review",
       markdownTask: "Check the paths to key screens.",
       markdownResult: "Flag where the next step is unclear.",
@@ -126,8 +120,6 @@ const copy = {
       research: "Discovery and research",
       team: "Team collaboration",
       install: "Install in",
-      save: "Save",
-      markdownDownload: "Download SKILL.md",
       archiveDownload: "Download ZIP",
     },
   },
@@ -157,9 +149,9 @@ function TourPreview({ step, language }: { step: Step; language: Language }) {
         </div>
       ) : step === "editor" ? (
         <div className="onboarding__sample">
-          <span className="onboarding__file"><FileCode2 size={15} />SKILL.md <ChevronDown size={12} /></span>
-          <div className="onboarding__segments">
-            <span data-selected>{t.edit}</span><span>{t.preview}</span><span>{t.markdown}</span>
+          <div className="onboarding__document-bar">
+            <span className="onboarding__file">SKILL.md <ChevronDown size={12} /></span>
+            <span className="onboarding__icons"><Eye size={16} /><Save size={16} /><Ellipsis size={16} /></span>
           </div>
           <div className="onboarding__code">
             <span># {t.markdownTitle}</span><span>- {t.markdownTask}</span><span>- {t.markdownResult}</span>
@@ -182,10 +174,6 @@ function TourPreview({ step, language }: { step: Step; language: Language }) {
           <span className="onboarding__file"><FileCode2 size={15} />SKILL.md</span>
           <div className="onboarding__install">
             <span>{t.install} <strong>Codex</strong> <ChevronDown size={12} /></span>
-            <span><Save size={15} />{t.save}</span>
-          </div>
-          <div className="onboarding__downloads">
-            <span className="onboarding__field"><FileCode2 size={16} />{t.markdownDownload}</span>
             <span className="onboarding__field onboarding__archive"><FolderArchive size={16} />{t.archiveDownload}</span>
           </div>
         </div>

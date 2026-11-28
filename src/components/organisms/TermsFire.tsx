@@ -33,13 +33,26 @@ const restingPoint = { x: 0.62, y: 0.65 };
 const maximumFrame = 1 / 24;
 
 function Lighter() {
+  const plume = useId();
+  const core = useId();
   return (
     <svg className="terms-fire__lighter" viewBox="0 0 68 118" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={plume} x1="34" y1="3" x2="34" y2="61" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#ec5422" stopOpacity="0.44" />
+          <stop offset=".45" stopColor="#ff8731" />
+          <stop offset=".72" stopColor="#ffc16c" />
+          <stop offset="1" stopColor="#4e89f1" />
+        </linearGradient>
+        <linearGradient id={core} x1="34" y1="27" x2="34" y2="58" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#ffd382" stopOpacity="0.36" />
+          <stop offset=".58" stopColor="#fff0bd" />
+          <stop offset="1" stopColor="#d3f2ff" />
+        </linearGradient>
+      </defs>
       <g className="terms-fire__flame">
-        <path d="M34 61c-13 0-20-10-17-22 2-8 8-12 10-20 2 7 5 9 7 11 6-8 7-18 6-27 10 10 15 23 14 34-1 15-8 24-20 24Z" fill="#e95125" />
-        <path d="M35 58c-10 0-15-7-13-17 1-6 6-10 8-15 0 6 3 10 6 12 5-6 8-12 8-20 7 10 8 20 6 27-2 8-7 13-15 13Z" fill="#ffa842" />
-        <path d="M35 57c-6 0-9-5-8-10 1-5 5-8 6-12 1 5 3 7 5 8 2-3 4-6 4-11 4 5 6 11 4 16-1 6-5 9-11 9Z" fill="#fff3ba" />
-        <path d="M35 57c-4 0-6-3-5-7 1-3 3-5 4-7 1 3 2 4 3 5l3-4c3 7 1 13-5 13Z" fill="#d4f3ff" />
+        <path d="M34 61c-11 0-17-8-15-19 2-8 9-14 11-22 1 5 3 8 5 11 4-7 6-17 5-27 8 10 13 21 13 33 0 14-7 24-19 24Z" fill={`url(#${plume})`} />
+        <path d="M35 58c-7 0-11-5-9-12 1-5 6-9 7-15 0 5 3 8 4 10 3-4 5-8 6-14 3 6 6 12 5 17-1 9-6 14-13 14Z" fill={`url(#${core})`} />
       </g>
       <path d="M16 74h36v17H16z" fill="#303436" />
       <path className="terms-fire__lid" d="M17 60h34a5 5 0 0 1 5 5v14H12V65a5 5 0 0 1 5-5Z" fill="#41474a" stroke="#252b2d" />
@@ -74,12 +87,13 @@ export function TermsFire({
   const clip = useRef<SVGPathElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const torchCanvas = useRef<HTMLCanvasElement>(null);
+  const lighter = useRef<HTMLDivElement>(null);
   const ashCanvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<FireRenderer | null | undefined>(undefined);
   const torch = useRef<TorchRenderer | null | undefined>(undefined);
   const audio = useRef<ReturnType<typeof createFireAudio>>(undefined);
   const point = useRef<BurnPoint | null>(restingPoint);
-  const dimensions = useRef({ x: 0, y: 0, width: 1, height: 1, stageWidth: 1, stageHeight: 1 });
+  const dimensions = useRef({ x: 0, y: 0, width: 1, height: 1, stageWidth: 1, stageHeight: 1, lighterWidth: 76 });
   const activation = useRef<Activation | null>(null);
   const pointerId = useRef<number | null>(null);
   const buttonHeld = useRef(false);
@@ -130,11 +144,24 @@ export function TermsFire({
     clip.current.setAttribute("d", path || "M0 0Z");
   }
 
+  function inStage(target: BurnPoint) {
+    const size = dimensions.current;
+    return { x: size.x + target.x * size.width, y: size.y + target.y * size.height };
+  }
+
+  function placeTorch(scene: HTMLDivElement, target: BurnPoint) {
+    const position = inStage(target);
+    scene.style.setProperty("--torch-x", position.x + "px");
+    scene.style.setProperty("--torch-y", position.y + "px");
+    const flameHeight = dimensions.current.lighterWidth * 58 / 68;
+    scene.style.setProperty("--flame-clearance", String(Math.max(0.14, (position.y - 6) / flameHeight)));
+  }
+
   function draw(now: number, forceMask = false) {
     const strength = intensity(now);
     if (!reduced.current) {
       renderer.current?.draw(model, now * 0.001);
-      torch.current?.draw(now * 0.001, strength);
+      torch.current?.draw(now * 0.001, strength, inStage(point.current ?? restingPoint), dimensions.current.lighterWidth);
       if (ashCanvas.current) ash.draw(ashCanvas.current);
       stage.current?.style.setProperty("--turbo", strength.toFixed(3));
     }
@@ -149,12 +176,14 @@ export function TermsFire({
       x: sheet.offsetLeft, y: sheet.offsetTop,
       width: Math.max(1, sheet.clientWidth), height: Math.max(1, sheet.clientHeight),
       stageWidth: Math.max(1, scene.clientWidth), stageHeight: Math.max(1, scene.clientHeight),
+      lighterWidth: lighter.current?.clientWidth || 76,
     };
-    scene.style.setProperty("--park-x", (size.x + size.width * restingPoint.x) + "px");
-    scene.style.setProperty("--park-y", (size.y + size.height * restingPoint.y) + "px");
+    const park = inStage(restingPoint);
+    scene.style.setProperty("--park-x", park.x + "px");
+    scene.style.setProperty("--park-y", park.y + "px");
+    if (scene.dataset.tracking === "true" && point.current) placeTorch(scene, point.current);
     renderer.current?.resize(size.width, size.height);
-    const jet = torchCanvas.current;
-    if (jet) torch.current?.resize(jet.clientWidth, jet.clientHeight);
+    torch.current?.resize(size.stageWidth, size.stageHeight);
     const dust = ashCanvas.current;
     if (dust) {
       const width = Math.max(1, Math.round(size.stageWidth / 1.75));
@@ -188,10 +217,11 @@ export function TermsFire({
 
     if (!reduced.current) {
       const ember = model.sampleEmber();
+      const source = ember && inStage(ember);
       const size = dimensions.current;
-      ash.step(delta, ember ? {
-        x: (size.x + ember.x * size.width) / size.stageWidth,
-        y: (size.y + ember.y * size.height) / size.stageHeight,
+      ash.step(delta, source ? {
+        x: source.x / size.stageWidth,
+        y: source.y / size.stageHeight,
       } : undefined, power);
       if (renderer.current && loop.scale > 0.68) {
         loop.frameCount += 1;
@@ -340,17 +370,13 @@ export function TermsFire({
   function follow(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || model.complete || (activation.current && activation.current !== "stage")) return;
     const sheet = paper.current?.getBoundingClientRect();
-    if (!sheet) return;
+    if (!sheet?.width || !sheet.height) return;
     const x = (event.clientX - sheet.left) / sheet.width;
     const y = (event.clientY - sheet.top) / sheet.height;
     const inside = x >= 0 && y >= 0 && x <= 1 && y <= 1;
     point.current = inside ? { x, y } : null;
     event.currentTarget.dataset.tracking = String(inside && !reduced.current);
-    if (inside && !reduced.current) {
-      const bounds = event.currentTarget.getBoundingClientRect();
-      event.currentTarget.style.setProperty("--torch-x", (event.clientX - bounds.left) + "px");
-      event.currentTarget.style.setProperty("--torch-y", (event.clientY - bounds.top) + "px");
-    }
+    if (point.current && !reduced.current) placeTorch(event.currentTarget, point.current);
   }
 
   function hold(event: PointerEvent<HTMLElement>, kind: "stage" | "button") {
@@ -387,7 +413,6 @@ export function TermsFire({
         ref={stage}
         data-lit={lit}
         data-spent={spent}
-        aria-hidden="true"
         onPointerMove={follow}
         onPointerLeave={() => {
           if (stage.current) stage.current.dataset.tracking = "false";
@@ -407,14 +432,14 @@ export function TermsFire({
           if (activation.current === "stage") stop();
         }}
       >
-        <svg width="0" height="0" className="terms-fire__clip">
+        <svg width="0" height="0" className="terms-fire__clip" aria-hidden="true">
           <defs>
             <clipPath id={clipId} clipPathUnits="objectBoundingBox">
               <path ref={clip} d="M0 0H1V1H0Z" />
             </clipPath>
           </defs>
         </svg>
-        <div className="terms-fire__paper" ref={paper}>
+        <div className="terms-fire__paper" ref={paper} aria-hidden="true">
           <div className="terms-fire__face" style={{ clipPath: "url(#" + clipId + ")" }}>
             <div className="terms-fire__print" ref={print}>
               <span>Skills Toolkit</span>
@@ -424,9 +449,12 @@ export function TermsFire({
           </div>
           <canvas className="terms-fire__shader" ref={canvas} />
         </div>
-        <canvas className="terms-fire__ash" ref={ashCanvas} />
+        <canvas className="terms-fire__ash" ref={ashCanvas} aria-hidden="true" />
+        <canvas className="terms-fire__torch-shader" ref={torchCanvas} aria-hidden="true" />
         <div
           className="terms-fire__torch"
+          ref={lighter}
+          aria-hidden="true"
           onPointerDown={(event) => {
             if (event.pointerType !== "mouse") hold(event, "button");
           }}
@@ -435,47 +463,49 @@ export function TermsFire({
           onLostPointerCapture={release}
           onContextMenu={(event) => { if (activation.current === "button") event.preventDefault(); }}
         >
-          <canvas className="terms-fire__torch-shader" ref={torchCanvas} />
           <Lighter />
           <span className="terms-fire__grab" />
         </div>
-      </div>
-      <div className="terms-fire__controls">
-        <button
-          type="button"
-          className={`button terms-fire__ignite${resetAvailable ? "" : " button--primary"}`}
-          data-lit={lit}
-          data-reset={resetAvailable}
-          aria-label={label}
-          title={label}
-          onPointerDown={(event) => { buttonHeld.current = hold(event, "button"); }}
-          onPointerUp={release}
-          onPointerCancel={release}
-          onLostPointerCapture={release}
-          onContextMenu={(event) => event.preventDefault()}
-          onBlur={() => { if (activation.current === "keyboard") stop(); }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") stop();
-            if (event.key !== " " || resetAvailable) return;
-            event.preventDefault();
-            if (!event.repeat) start("keyboard");
-          }}
-          onKeyUp={(event) => {
-            if (event.key !== " " || activation.current !== "keyboard") return;
-            event.preventDefault();
-            stop();
-          }}
-          onClick={(event) => {
-            if (event.detail > 0 && buttonHeld.current) {
-              buttonHeld.current = false;
-              return;
-            }
-            if (model.complete) reset();
-            else if (event.detail === 0 && start("pulse")) pulse.current = window.setTimeout(stop, 450);
-          }}
-        >
-          <Flame size={20} aria-hidden="true" />
-        </button>
+        <div className="terms-fire__controls">
+          <button
+            type="button"
+            className={`button terms-fire__ignite${resetAvailable ? "" : " button--primary"}`}
+            data-lit={lit}
+            data-reset={resetAvailable}
+            aria-label={label}
+            title={label}
+            onPointerDown={(event) => {
+              event.stopPropagation();
+              buttonHeld.current = hold(event, "button");
+            }}
+            onPointerUp={release}
+            onPointerCancel={release}
+            onLostPointerCapture={release}
+            onContextMenu={(event) => event.preventDefault()}
+            onBlur={() => { if (activation.current === "keyboard") stop(); }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") stop();
+              if (event.key !== " " || resetAvailable) return;
+              event.preventDefault();
+              if (!event.repeat) start("keyboard");
+            }}
+            onKeyUp={(event) => {
+              if (event.key !== " " || activation.current !== "keyboard") return;
+              event.preventDefault();
+              stop();
+            }}
+            onClick={(event) => {
+              if (event.detail > 0 && buttonHeld.current) {
+                buttonHeld.current = false;
+                return;
+              }
+              if (model.complete) reset();
+              else if (event.detail === 0 && start("pulse")) pulse.current = window.setTimeout(stop, 450);
+            }}
+          >
+            <Flame size={20} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <span className="terms-fire__sr-status" role="status">{status && text[status]}</span>
     </section>

@@ -2,24 +2,41 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { robotsText, sitemapXml, withSiteUrl } from "./shared/site-metadata.ts";
+import { publicCatalogPath, publicTemplatePath, publicTemplates } from "./shared/public-templates.ts";
+import { renderTemplatesDocument } from "./shared/templates-document.ts";
 
-function pagesMetadata(siteUrl: URL): Plugin {
+function siteDocuments(base: string, siteUrl?: URL): Plugin {
   return {
-    name: "pages-metadata",
+    name: "site-documents",
     transformIndexHtml(html) {
-      return withSiteUrl(html, siteUrl);
+      return siteUrl ? withSiteUrl(html, siteUrl) : html;
     },
-    generateBundle() {
-      this.emitFile({
-        type: "asset",
-        fileName: "sitemap.xml",
-        source: sitemapXml(siteUrl),
-      });
-      // Crawlers consult robots.txt at the host root. A project Pages site
-      // serves its own sitemap but does not control that host-root endpoint.
-      if (siteUrl.pathname === "/") {
-        this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsText(siteUrl) });
-      }
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        const index = bundle[`${publicCatalogPath}index.html`];
+        if (index?.type !== "asset" || typeof index.source !== "string") {
+          this.error("The compiled templates HTML shell is missing");
+        }
+        const shell = index.source;
+        const render = (template?: (typeof publicTemplates)[number]) => {
+          const html = renderTemplatesDocument(shell, base, template);
+          return siteUrl ? withSiteUrl(html, siteUrl) : html;
+        };
+        index.source = render();
+        for (const template of publicTemplates) {
+          this.emitFile({
+            type: "asset",
+            fileName: `${publicTemplatePath(template.slug)}index.html`,
+            source: render(template),
+          });
+        }
+        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(siteUrl) });
+        // A Pages project site cannot set robots.txt at the host root.
+        if (siteUrl?.pathname === "/") {
+          this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsText(siteUrl) });
+        }
+      },
     },
   };
 }
@@ -61,6 +78,8 @@ function pagesMetrika(siteUrl: URL): Plugin {
       }
       trackPage();
       window.addEventListener("hashchange", trackPage);
+      window.addEventListener("popstate", trackPage);
+      window.addEventListener("toolkit:navigate", trackPage);
     })();
   `,
         },
@@ -85,9 +104,10 @@ export default defineConfig(({ mode }) => {
   const siteUrl = new URL(
     `${(process.env.PAGES_URL || "https://sergeybukharev.github.io/skills_toolkit").replace(/\/$/, "")}/`,
   );
+  const base = pages ? siteUrl.pathname : "/";
   return {
-    base: pages ? siteUrl.pathname : "/",
-    plugins: [react(), ...(pages ? [pagesMetadata(siteUrl), pagesMetrika(siteUrl)] : [])],
+    base,
+    plugins: [react(), siteDocuments(base, pages ? siteUrl : undefined), ...(pages ? [pagesMetrika(siteUrl)] : [])],
     build: {
       outDir: pages ? "dist-pages" : "dist",
       sourcemap: false,
@@ -95,6 +115,7 @@ export default defineConfig(({ mode }) => {
         input: {
           index: fileURLToPath(new URL("./index.html", import.meta.url)),
           guide: fileURLToPath(new URL("./guide/index.html", import.meta.url)),
+          templates: fileURLToPath(new URL("./templates/index.html", import.meta.url)),
           notFound: fileURLToPath(new URL("./404.html", import.meta.url)),
         },
       },

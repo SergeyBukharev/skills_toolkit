@@ -57,7 +57,7 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  min-block-size: clamp(5rem, 13vw, 12rem);
+  min-block-size: clamp(5rem, calc(13vw / var(--page-zoom, 1)), 12rem);
   padding-block: clamp(0.8rem, 2.4vw, 1.8rem);
   border-radius: var(--radius);
   text-decoration: none;
@@ -80,7 +80,7 @@
   display: inline-flex;
   align-items: baseline;
   font-family: "Inter Variable", Arial, sans-serif;
-  font-size: clamp(1.55rem, 11vw, 8.2rem);
+  font-size: clamp(1.55rem, calc(11vw / var(--page-zoom, 1)), 8.2rem);
   font-weight: 650;
   letter-spacing: -0.085em;
   line-height: 0.98;
@@ -201,7 +201,7 @@
   .toolkit-footer__particles { display: none; }
 }
 
-@media (max-width: 580px) {
+@media (max-width: 580px), (max-device-width: 580px) {
   .toolkit-footer {
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));

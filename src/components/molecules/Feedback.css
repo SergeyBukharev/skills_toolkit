@@ -56,10 +56,12 @@
   --normal-text: var(--ink);
   --normal-border: var(--line);
   --border-radius: 10px;
+  max-inline-size: calc(100vw / var(--page-zoom, 1) - var(--offset-left, 16px) - var(--offset-right, 16px));
   font-family: inherit;
 }
 .toolkit-toaster [data-sonner-toast].toolkit-toast {
   --toast-ease: var(--motion-out);
+  max-inline-size: 100%;
   padding: 12px 46px 12px 12px;
   box-shadow: var(--shadow-float);
   font-size: 0.8125rem;

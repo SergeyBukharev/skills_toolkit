@@ -188,8 +188,7 @@
 
 .onboarding__code span:first-child { color: var(--accent-dark); }
 
-.onboarding__cards,
-.onboarding__downloads {
+.onboarding__cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
@@ -219,6 +218,17 @@
 }
 
 .onboarding__install strong { color: var(--ink); }
+.onboarding__document-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.onboarding__icons {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--muted);
+}
 .onboarding__archive {
   border-color: var(--accent-mild);
   background: var(--accent-mild);
@@ -234,7 +244,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 650px), (max-width: 1100px) and (orientation: portrait) and (hover: none) and (pointer: coarse) {
+@media (max-width: 650px), (max-device-width: 650px), (max-width: 1100px) and (orientation: portrait) and (hover: none) and (pointer: coarse) {
   .onboarding__step-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "copy" "preview" "action";
@@ -245,9 +255,8 @@
   .onboarding__preview { min-block-size: 0; }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 440px), (max-device-width: 440px) {
   .onboarding__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .onboarding__downloads { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

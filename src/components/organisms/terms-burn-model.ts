@@ -43,13 +43,22 @@ export function createBurnModel(random = Math.random): BurnModel {
     arrival.fill(Infinity);
     for (let index = 0; index < dryPatches.length; index++) dryPatches[index] = random();
     for (let y = 0; y < height; y++) {
-      const dryY = Math.floor(y / height * dryHeight);
+      const patchY = y * (dryHeight - 1) / (height - 1);
+      const top = Math.floor(patchY);
+      const bottom = Math.min(top + 1, dryHeight - 1);
+      const vertical = patchY - top;
       for (let x = 0; x < width; x++) {
         const index = (y * width + x) * 4;
-        const dry = dryPatches[dryY * dryWidth + Math.floor(x / width * dryWidth)];
+        const patchX = x * (dryWidth - 1) / (width - 1);
+        const left = Math.floor(patchX);
+        const right = Math.min(left + 1, dryWidth - 1);
+        const horizontal = patchX - left;
+        const upper = dryPatches[top * dryWidth + left] * (1 - horizontal) + dryPatches[top * dryWidth + right] * horizontal;
+        const lower = dryPatches[bottom * dryWidth + left] * (1 - horizontal) + dryPatches[bottom * dryWidth + right] * horizontal;
+        const dry = upper * (1 - vertical) + lower * vertical;
         pixels[index] = 0;
         pixels[index + 1] = 0;
-        pixels[index + 2] = (dry * 0.8 + random() * 0.2) * 255;
+        pixels[index + 2] = (dry * 0.9 + random() * 0.1) * 255;
         pixels[index + 3] = 255;
       }
     }
@@ -57,13 +66,14 @@ export function createBurnModel(random = Math.random): BurnModel {
 
   function spread(point: BurnPoint, beginsAt: number, speed: number, startRadius: number) {
     for (let y = 0; y < height; y++) {
-      const vertical = (y + 0.5) / height - point.y;
+      const offsetY = (y + 0.5) / height - point.y;
+      const vertical = offsetY * (offsetY < 0 ? 0.86 : 1.07);
       for (let x = 0; x < width; x++) {
         const index = y * width + x;
         const horizontal = ((x + 0.5) / width - point.x) * 1.18;
         const distance = Math.max(0, Math.hypot(horizontal, vertical) - startRadius);
         const dryness = pixels[index * 4 + 2] / 255;
-        const estimate = beginsAt + distance * speed * (1.17 - dryness * 0.33);
+        const estimate = beginsAt + distance * speed * (1.31 - dryness * 0.63);
         arrival[index] = Math.min(arrival[index], estimate);
       }
     }
@@ -101,9 +111,14 @@ export function createBurnModel(random = Math.random): BurnModel {
     for (let index = 0; index < cells; index++) {
       const pixel = index * 4;
       const age = time - arrival[index];
-      const burn = clamp(age / 0.55);
+      const moisture = 1 - pixels[pixel + 2] / 255;
+      const burnDuration = 0.3 + moisture * 0.56;
+      const burn = clamp(age / burnDuration);
       const red = Math.round(burn * burn * (3 - 2 * burn) * 255);
-      const heat = Math.round(clamp(1 - Math.abs(age - 0.21) / 0.66) * 255);
+      const peak = burnDuration * 0.56;
+      const heating = 0.22 + burnDuration * 0.57;
+      const cooling = 0.35 + moisture * 0.70;
+      const heat = Math.round(clamp(1 - Math.abs(age - peak) / (age < peak ? heating : cooling)) * 255);
       pixels[pixel] = red;
       pixels[pixel + 1] = heat;
       consumed += red;
