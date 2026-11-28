@@ -1,6 +1,14 @@
 import { ArrowRight, ArrowUp } from "lucide-react";
+import type { CSSProperties } from "react";
 import { pageHref, type Page } from "../../lib/routes.ts";
 import "./Footer.css";
+
+const sparks = [
+  [3, 72, -9], [9, 31, 11], [16, 87, 7], [22, 25, -12],
+  [29, 70, -7], [36, 21, 7], [43, 82, 12], [50, 40, -9],
+  [57, 70, 6], [64, 31, 11], [72, 78, -9], [80, 24, 9],
+  [86, 68, -8], [94, 37, 8], [97, 83, -10],
+];
 
 const text = {
   ru: {
@@ -64,20 +72,39 @@ export function Footer({
           </button>
         </div>
         <a className="toolkit-footer__brand" href={pageHref("create", location.pathname, base)} aria-label="Skills Toolkit">
+          <span className="toolkit-footer__particles" aria-hidden="true">
+            {sparks.map(([x, y, drift], index) => (
+              <span key={x} style={{
+                "--spark-x": `${x}%`,
+                "--spark-y": `${y}%`,
+                "--spark-drift": `${drift}px`,
+                "--spark-delay": `${index * 24}ms`,
+              } as CSSProperties} />
+            ))}
+          </span>
           <span className="toolkit-footer__mark" aria-hidden="true">
             <img
-              className="toolkit-footer__mascot"
-              src={`${base}footer-subagent.svg`}
+              className="toolkit-footer__glyph"
+              src={`${base}logo.svg`}
               alt=""
-              width="96"
-              height="96"
+              width="64"
+              height="64"
               loading="lazy"
               decoding="async"
             />
           </span>
-          <span aria-hidden="true">
-            skills<span className="toolkit-footer__brand-light">toolkit</span>
+          <span className="toolkit-footer__wordmark" aria-hidden="true">
+            <span className="toolkit-footer__brand-heavy">skills</span><span className="toolkit-footer__brand-light">toolkit</span>
           </span>
+          <img
+            className="toolkit-footer__mascot"
+            src={`${base}footer-subagent.svg`}
+            alt=""
+            width="96"
+            height="96"
+            loading="lazy"
+            decoding="async"
+          />
         </a>
       </div>
       <p className="toolkit-footer__credit">
