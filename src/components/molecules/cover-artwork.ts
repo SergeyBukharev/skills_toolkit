@@ -150,7 +150,7 @@ export function coverArtwork(title: string, kind: number, identity = "") {
       detail = `${ring(30, 29, 1.7)}M11 ${y}h4m31 12h5`;
       break;
     case "people":
-      mark = `${ring(31, 20, 5.5)}M19 42v-4q0 -9 12 -9t12 9v4z`;
+      mark = `${ring(31, 20, 4 + w / 6)}M19 42v-4q0 -9 12 -9t12 9v4z`;
       detail = `${ring(15, y, 3.6)}${ring(48, 47 - y, 3.6)}M7 40q1 -${h} 11 -${h}m26 ${h}q9 -${h + 2} 14 0`;
       break;
     case "branch": {
