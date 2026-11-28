@@ -1,0 +1,93 @@
+.upgrade-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid #62615a;
+  border-radius: 13px;
+  background: #f7f6f0;
+  color: #232520;
+  box-shadow: 0 18px 65px #12130d55;
+  overscroll-behavior: contain;
+}
+.upgrade-dialog::backdrop {
+  background: #191a17a6;
+}
+.upgrade-dialog__art {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 55%, #464840, #20211e 68%);
+  color: #fff;
+}
+.upgrade-dialog__art .icon-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  color: #f7f6f0;
+  background: #ffffff14;
+}
+.upgrade-dialog__art .icon-button:focus-visible {
+  outline-color: #fff;
+}
+.access-pass {
+  display: block;
+  width: 100%;
+  height: clamp(10rem, 30dvh, 14rem);
+}
+.access-pass__pendulum {
+  transform-origin: 50% 18%;
+  animation: pass-drop 750ms cubic-bezier(0.18, 0.72, 0.27, 1) both;
+}
+.access-pass__shine {
+  animation: pass-light 1.25s 0.18s ease-out both;
+}
+@keyframes pass-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-32px) rotate(-12deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(3px) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pass-light {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(240px);
+  }
+}
+.upgrade-dialog__body {
+  padding: clamp(1rem, 5vw, 1.75rem);
+}
+.upgrade-dialog__body h2 {
+  font-size: clamp(1.35rem, 5vw, 1.75rem);
+  margin: 0 0 0.65rem;
+}
+.upgrade-dialog__body p {
+  margin: 0 0 1rem;
+  color: #55574e;
+}
+.upgrade-dialog__meter {
+  font: 0.75rem/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.upgrade-dialog__body small {
+  display: block;
+  margin-top: 1rem;
+  color: #64665c;
+}
+.upgrade-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .access-pass__pendulum,
+  .access-pass__shine {
+    animation: none;
+  }
+}
