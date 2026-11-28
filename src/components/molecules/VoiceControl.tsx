@@ -1,8 +1,15 @@
 import { AudioLines, Mic, Square } from "lucide-react";
 import { useDictation } from "../../lib/useDictation.ts";
+import type { DictationField } from "../../lib/dictation.ts";
 import "./VoiceControl.css";
 
-export function VoiceControl({ disabled = false }: { disabled?: boolean }) {
+export function VoiceControl({
+  disabled = false,
+  prepareField,
+}: {
+  disabled?: boolean;
+  prepareField?: () => DictationField | null;
+}) {
   const { phase, preview, notice, toggle } = useDictation(disabled);
   const active = phase !== "idle";
   const status = {
@@ -21,7 +28,7 @@ export function VoiceControl({ disabled = false }: { disabled?: boolean }) {
         aria-label={active ? "Остановить диктовку" : "Начать диктовку"}
         aria-describedby="voice-control-instructions"
         disabled={disabled || phase === "processing"}
-        onClick={toggle}
+        onClick={() => toggle(prepareField)}
       >
         <span className="voice-control__icon" aria-hidden="true">
           <Mic size={16} className="voice-control__mic" />

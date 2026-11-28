@@ -1,4 +1,6 @@
 export type Target = "codex" | "claude" | "generic";
+export type SubagentRole = "researcher" | "reviewer";
+
 export interface GenerateInput {
   url: string;
   topic: string;
@@ -7,6 +9,8 @@ export interface GenerateInput {
   target: Target;
   includeAgents: boolean;
   manualText?: string;
+  subagentRole?: SubagentRole;
+  subagentTask?: string;
 }
 export interface SourcePage {
   url: string;
@@ -34,4 +38,5 @@ export interface SkillPackage {
   warnings: string[];
   files: Record<string, string>;
   includeAgents: boolean;
+  subagentRole?: SubagentRole;
 }

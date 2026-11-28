@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, X } from "lucide-react";
 import type { GenerateInput, SkillPackage } from "../shared/types.ts";
 import { Brand } from "./components/atoms/Brand.tsx";
-import { Instrument } from "./components/molecules/Instrument.tsx";
 import { SourceForm } from "./components/organisms/SourceForm.tsx";
 import { SkillEditor } from "./components/organisms/SkillEditor.tsx";
 import { Library } from "./components/organisms/Library.tsx";
 import { Guide } from "./components/organisms/Guide.tsx";
 import { UpgradeDialog } from "./components/organisms/UpgradeDialog.tsx";
-import { VoiceControl } from "./components/molecules/VoiceControl.tsx";
 import { example } from "./lib/example.ts";
 import { readLibrary, writeLibrary } from "./lib/storage.ts";
 import { FREE_SLOTS, libraryLimit } from "./lib/library-limit.ts";
@@ -155,7 +153,7 @@ export default function App() {
             [
               { id: "create", label: "Конструктор" },
               { id: "library", label: "Библиотека" },
-              { id: "guide", label: "Как это работает" },
+              { id: "guide", label: "Установка" },
             ] as const
           ).map((item) => (
             <a
@@ -164,9 +162,6 @@ export default function App() {
               aria-current={page === item.id ? "page" : undefined}
             >
               {item.label}
-              {item.id === "library" && library.length > 0 && (
-                <span className="nav-count">{library.length}</span>
-              )}
             </a>
           ))}
         </nav>
@@ -181,36 +176,13 @@ export default function App() {
       <main id="main" className="main-shell" ref={main} tabIndex={-1}>
         {page === "create" ? (
           <>
-            <section className="hero">
-              <div className="hero__copy">
-                <h1>
-                  Создайте скилл <span>из материалов сайта.</span>
-                </h1>
-                <p>
-                  Соберите источники, задайте границы исследования и скачайте
-                  инструкции для агента.
-                </p>
-                <div className="hero__platforms">
-                  <span>
-                    <Check size={13} /> Codex
-                  </span>
-                  <span>
-                    <Check size={13} /> Claude
-                  </span>
-                  <span>
-                    <Check size={13} /> Любой агент
-                  </span>
-                </div>
-              </div>
-              <Instrument />
+            <section className="create-heading">
+              <h1>Конструктор скиллов</h1>
+              <p>
+                Соберите пакет инструкций из материалов сайта для агента или
+                субагента.
+              </p>
             </section>
-            <div className="workspace-label">
-              <div>
-                <span className="eyebrow">КОНСТРУКТОР СКИЛЛОВ</span>
-                {mode === "ai" && <span>AI подключён</span>}
-              </div>
-              <VoiceControl disabled={busy} />
-            </div>
             <div className="workspace">
               <SourceForm
                 busy={busy}
@@ -259,9 +231,7 @@ export default function App() {
         )}
       </main>
       <footer className="site-footer">
-        <span>
-          Skills Toolkit <span className="muted">/ Сделано для ясности.</span>
-        </span>
+        <span>Skills Toolkit</span>
         <a href="#guide">
           <BookOpen size={14} /> Руководство
         </a>

@@ -3,4 +3,5 @@ dist/
 dist-pages/
 .env
 .superpowers/
+/.local/
 *.log

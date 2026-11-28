@@ -70,32 +70,25 @@ AI_MODEL=your-supported-model
 
 Парсер не запускает JavaScript и не входит в аккаунты. Для динамических или закрытых страниц можно вставить текст вручную (80–50 000 символов). Такой источник явно помечается как предоставленный пользователем; URL не выдаётся за посещённый.
 
-## Экспорт
+## Установка скиллов и субагентов
 
-```text
-Codex:
-.agents/skills/<name>/SKILL.md
-.agents/skills/<name>/references/*.md
-.agents/skills/<name>/agents/*.md
-.codex/agents/<name>-researcher.toml
-.codex/agents/<name>-reviewer.toml
+1. Выберите формат Codex или Claude и скачайте ZIP. Внутри есть `README.md` с фактическими именами и путями.
+2. Проверьте инструкции и распакуйте служебные каталоги в корень проекта. При совпадении имён сравните файлы перед заменой. Скопируйте папку скилла целиком, чтобы сохранить ссылки на материалы.
+3. Начните сессию в этом проекте и проверьте вызов.
 
-Claude Code:
-.claude/skills/<name>/SKILL.md
-.claude/skills/<name>/references/*.md
-.claude/skills/<name>/agents/*.md
-.claude/agents/<name>-researcher.md
-.claude/agents/<name>-reviewer.md
-```
+| Файл | Codex | Claude Code |
+| --- | --- | --- |
+| Скилл | `.agents/skills/<имя>/SKILL.md` | `.claude/skills/<имя>/SKILL.md` |
+| Определение субагента | `.codex/agents/<имя-агента>.toml` | `.claude/agents/<имя-агента>.md` |
+| Личный каталог скиллов | `~/.agents/skills/` | `~/.claude/skills/` |
+| Личный каталог субагентов | `~/.codex/agents/` | `~/.claude/agents/` |
 
-Универсальный ZIP содержит папку скилла без каталогов конкретной платформы. Каждый архив содержит README.md с установкой. Субагенты — готовые определения ролей для последующего использования вашим агентом, приложение не запускает внешних агентов.
+- **Codex.** В CLI и расширении выберите скилл через `/skills` или `$`. Субагент наследует доступные скиллы от родительской сессии. В его TOML поле `developer_instructions` задаёт, какой файл `SKILL.md` прочитать. [Скиллы](https://learn.chatgpt.com/docs/build-skills) · [Субагенты](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+- **Claude Code.** Для отдельного вызова введите `/<имя-скилла>`. Поле `skills:` в YAML определения субагента загружает скилл по имени при запуске. [Скиллы](https://code.claude.com/docs/en/skills) · [Предзагрузка скиллов в субагенты](https://code.claude.com/docs/en/sub-agents#preload-skills-into-subagents)
 
-Форматы сверены с первичными источниками 28.11.2026:
+Для скилла под отдельного субагента выберите роль исследователя или ревьюера и задайте её цель. ZIP для Codex или Claude Code содержит один скилл и одно определение для выбранной роли. Для проверки попросите основного агента: «Поручи субагенту <имя-агента из README> проверить выводы по источникам». Когда переносите определение в домашний каталог, проверьте, что указанные в нём пути доступны из новой сессии.
 
-- [Codex skills](https://learn.chatgpt.com/docs/build-skills)
-- [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
-- [Claude Code skills](https://code.claude.com/docs/en/skills)
-- [Claude Code subagents](https://code.claude.com/docs/en/sub-agents)
+Универсальный ZIP содержит переносимую папку скилла. В этой версии порядок регистрации субагентов зависит от среды агента.
 
 ## Архитектура
 

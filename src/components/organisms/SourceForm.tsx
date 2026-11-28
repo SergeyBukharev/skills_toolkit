@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  Globe,
-  LoaderCircle,
-  Plus,
-  ScanLine,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Globe, LoaderCircle, Plus, ScanLine } from "lucide-react";
 import type { GenerateInput, Target } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Field } from "../molecules/Field.tsx";
@@ -35,6 +29,11 @@ export function SourceForm({
   const [agents, setAgents] = useState(true);
   const [sourceMode, setSourceMode] = useState<"url" | "text">("url");
   const [manualText, setManualText] = useState("");
+  const [purpose, setPurpose] = useState<"skill" | "subagent">("skill");
+  const [subagentRole, setSubagentRole] = useState<"researcher" | "reviewer">(
+    "researcher",
+  );
+  const [subagentTask, setSubagentTask] = useState("");
   function useExample() {
     setUrl("https://drams.framer.website/");
     setTopic("Принципы хорошего дизайна");
@@ -50,13 +49,7 @@ export function SourceForm({
   }
   return (
     <section className="source-panel" aria-labelledby="source-heading">
-      <div className="panel-heading">
-        <span className="eyebrow">ИСТОЧНИК</span>
-        <span className="panel-heading__icon">
-          <SlidersHorizontal size={16} />
-        </span>
-      </div>
-      <h2 id="source-heading">Материалы и задача</h2>
+      <h2 id="source-heading">Источник и задача</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -66,12 +59,57 @@ export function SourceForm({
             focus,
             depth,
             target,
-            includeAgents: agents,
+            includeAgents: purpose === "skill" && agents,
+            ...(purpose === "subagent" ? { subagentRole, subagentTask } : {}),
             ...(sourceMode === "text" ? { manualText } : {}),
           });
         }}
       >
         <fieldset disabled={busy} className="form-fields">
+          <Segmented
+            label="Тип скилла"
+            value={purpose}
+            onChange={setPurpose}
+            options={[
+              { value: "skill", label: "Для агента" },
+              { value: "subagent", label: "Для субагента" },
+            ]}
+          />
+          {purpose === "subagent" && (
+            <div className="subagent-options">
+              <Field label="Роль субагента">
+                {(id) => (
+                  <select
+                    id={id}
+                    value={subagentRole}
+                    onChange={(event) =>
+                      setSubagentRole(
+                        event.target.value === "reviewer"
+                          ? "reviewer"
+                          : "researcher",
+                      )
+                    }
+                  >
+                    <option value="researcher">Исследователь</option>
+                    <option value="reviewer">Ревьюер</option>
+                  </select>
+                )}
+              </Field>
+              <Field label="Задача субагента (необязательно)">
+                {(id) => (
+                  <textarea
+                    id={id}
+                    data-dictation
+                    rows={2}
+                    maxLength={1500}
+                    value={subagentTask}
+                    onChange={(event) => setSubagentTask(event.target.value)}
+                    placeholder="Например, сверить правила навигации с реальными экранами"
+                  />
+                )}
+              </Field>
+            </div>
+          )}
           <Field label="Ссылка на страницу">
             {(id) => (
               <div className="input-icon">
@@ -110,8 +148,6 @@ export function SourceForm({
               />
             )}
           </Field>
-          <div className="form-row-label">Шаблоны для дизайнеров</div>
-          <DesignStarters focus={focus} onChoose={setFocus} />
           <Field
             label="Фокус исследования"
             hint="Что агент должен уметь после чтения?"
@@ -129,34 +165,11 @@ export function SourceForm({
               />
             )}
           </Field>
-          <div className="form-row-label">Формат для агента</div>
-          <Segmented<Target>
-            label="Формат для агента"
-            value={target}
-            onChange={setTarget}
-            options={[
-              { value: "codex", label: "Codex" },
-              { value: "claude", label: "Claude" },
-              { value: "generic", label: "Другие" },
-            ]}
-          />
-          {sourceMode === "url" && (
-            <DepthSelector value={depth} onChange={setDepth} />
-          )}
-          <label className="switch-row">
-            <span>
-              <strong>Добавить субагентов</strong>
-              <small>Исследователь и ревьюер</small>
-            </span>
-            <input
-              type="checkbox"
-              checked={agents}
-              onChange={(e) => setAgents(e.target.checked)}
-            />
-            <span className="switch" aria-hidden="true" />
-          </label>
+          <details className="form-disclosure">
+            <summary>Шаблоны для дизайнеров</summary>
+            <DesignStarters focus={focus} onChoose={setFocus} />
+          </details>
           <div className="manual-source">
-            <div className="form-row-label">Способ чтения</div>
             <Segmented
               label="Способ чтения"
               value={sourceMode}
@@ -190,6 +203,46 @@ export function SourceForm({
               </p>
             )}
           </div>
+          <details className="form-disclosure">
+            <summary>
+              Настройки{" "}
+              <span>
+                {target === "claude"
+                  ? "Claude"
+                  : target === "codex"
+                    ? "Codex"
+                    : "Универсальный"}
+              </span>
+            </summary>
+            <div className="form-row-label">Формат пакета</div>
+            <Segmented<Target>
+              label="Формат пакета"
+              value={target}
+              onChange={setTarget}
+              options={[
+                { value: "codex", label: "Codex" },
+                { value: "claude", label: "Claude" },
+                { value: "generic", label: "Другие" },
+              ]}
+            />
+            {sourceMode === "url" && (
+              <DepthSelector value={depth} onChange={setDepth} />
+            )}
+            {purpose === "skill" && (
+              <label className="switch-row">
+                <span>
+                  <strong>Добавить субагентов</strong>
+                  <small>Исследователь и ревьюер</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={agents}
+                  onChange={(event) => setAgents(event.target.checked)}
+                />
+                <span className="switch" aria-hidden="true" />
+              </label>
+            )}
+          </details>
         </fieldset>
         {error && (
           <div className="error-message" role="alert">
@@ -207,7 +260,11 @@ export function SourceForm({
           ) : (
             <ScanLine size={18} />
           )}{" "}
-          {busy ? "Читаем и собираем…" : "Создать скилл"}
+          {busy
+            ? "Читаем и собираем…"
+            : purpose === "subagent"
+              ? "Создать скилл субагента"
+              : "Создать скилл"}
         </Button>
         {busy ? (
           <Button
@@ -219,11 +276,9 @@ export function SourceForm({
             Отменить ожидание
           </Button>
         ) : (
-          <p className="form-footnote">
-            {mode === "ai"
-              ? "С AI-доработкой через настроенный API"
-              : "Работает без API-ключа и регистрации"}
-          </p>
+          mode === "ai" && (
+            <p className="form-footnote">AI-доработка подключена</p>
+          )
         )}
       </form>
     </section>

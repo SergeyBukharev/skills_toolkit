@@ -35,6 +35,11 @@ export default defineConfig(({ mode }) => {
     base: pages ? siteUrl.pathname : "/",
     plugins: [react(), ...(pages ? [pagesMetadata(siteUrl)] : [])],
     build: { outDir: pages ? "dist-pages" : "dist", sourcemap: false },
-    server: { host: "127.0.0.1" },
+    server: {
+      host: "127.0.0.1",
+      fs: {
+        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.local/**"],
+      },
+    },
   };
 });

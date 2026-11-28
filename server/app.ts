@@ -1,9 +1,19 @@
 import express from "express";
+import { readFile } from "node:fs/promises";
 import { validateInput, buildPackage } from "./generator.ts";
 import { research } from "./crawl.ts";
 import { enhancePackage } from "./ai.ts";
 
-export function createApp() {
+const inventoryFile = new URL(
+  "../.local/installed-skills.json",
+  import.meta.url,
+);
+const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
+const localAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+export function createApp(
+  readInventory = () => readFile(inventoryFile, "utf8"),
+) {
   const app = express();
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
@@ -29,25 +39,35 @@ export function createApp() {
   app.get("/api/health", (_req, res) =>
     res.json({ ok: true, mode: process.env.AI_API_KEY ? "ai" : "structured" }),
   );
+  app.get("/api/installed-skills", async (req, res) => {
+    if (
+      !localAddresses.has(req.socket.remoteAddress ?? "") ||
+      !localHost.test(req.get("host") ?? "") ||
+      req.get("sec-fetch-site") !== "same-origin"
+    ) {
+      res.sendStatus(403);
+      return;
+    }
+    try {
+      res.type("json").send(await readInventory());
+    } catch {
+      res.status(404).json({ error: "Локальный список не найден." });
+    }
+  });
   app.post("/api/generate", async (req, res) => {
     let input;
     try {
       input = validateInput(req.body);
     } catch (error) {
-      res
-        .status(400)
-        .json({
-          error:
-            error instanceof Error ? error.message : "Проверьте параметры.",
-        });
+      res.status(400).json({
+        error: error instanceof Error ? error.message : "Проверьте параметры.",
+      });
       return;
     }
     if (active >= 2) {
-      res
-        .status(429)
-        .json({
-          error: "Уже выполняются два исследования. Повторите через минуту.",
-        });
+      res.status(429).json({
+        error: "Уже выполняются два исследования. Повторите через минуту.",
+      });
       return;
     }
     active++;
@@ -56,14 +76,12 @@ export function createApp() {
       const pkg = await enhancePackage(buildPackage(input, result), input);
       res.json(pkg);
     } catch (error) {
-      res
-        .status(422)
-        .json({
-          error:
-            error instanceof Error
-              ? error.message
-              : "Не удалось прочитать сайт. Попробуйте вставить текст вручную.",
-        });
+      res.status(422).json({
+        error:
+          error instanceof Error
+            ? error.message
+            : "Не удалось прочитать сайт. Попробуйте вставить текст вручную.",
+      });
     } finally {
       active--;
     }
@@ -78,14 +96,12 @@ export function createApp() {
       res: express.Response,
       _next: express.NextFunction,
     ) => {
-      res
-        .status(400)
-        .json({
-          error:
-            error instanceof SyntaxError
-              ? "Некорректный JSON."
-              : "Запрос слишком большой или имеет неверный формат.",
-        });
+      res.status(400).json({
+        error:
+          error instanceof SyntaxError
+            ? "Некорректный JSON."
+            : "Запрос слишком большой или имеет неверный формат.",
+      });
     },
   );
   return app;

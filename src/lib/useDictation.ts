@@ -289,9 +289,9 @@ export function useDictation(disabled: boolean) {
     phase: disabled ? "idle" : phase,
     preview: disabled ? "" : preview,
     notice,
-    toggle() {
+    toggle(prepareField?: () => DictationField | null) {
       if (session.current) stop();
-      else start(targetField(), "button");
+      else start(prepareField ? prepareField() : targetField(), "button");
     },
   };
 }

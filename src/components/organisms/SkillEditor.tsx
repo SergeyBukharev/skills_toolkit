@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   Check,
   Copy,
@@ -15,6 +16,7 @@ import type { SkillPackage, Target } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Badge } from "../atoms/Badge.tsx";
 import { Segmented } from "../molecules/Segmented.tsx";
+import { VoiceControl } from "../molecules/VoiceControl.tsx";
 import { downloadMarkdown, downloadPackage } from "../../lib/download.ts";
 
 const Markdown = lazy(() => import("react-markdown"));
@@ -37,8 +39,18 @@ export function SkillEditor({
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [target, setTarget] = useState<Target>(pkg.target);
+  const markdownField = useRef<HTMLTextAreaElement>(null);
   const selected = pkg.files[path] === undefined ? "SKILL.md" : path;
   const text = pkg.files[selected];
+  function editForDictation() {
+    if (view !== "edit") {
+      flushSync(() => setView("edit"));
+      const field = markdownField.current;
+      if (field)
+        field.setSelectionRange(field.value.length, field.value.length);
+    }
+    return markdownField.current;
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -69,8 +81,9 @@ export function SkillEditor({
     >
       <div className="result-panel__heading">
         <div>
-          <span className="eyebrow">РАБОЧИЙ ФАЙЛ</span>
-          <h2 id="result-heading">Пакет скилла</h2>
+          <h2 id="result-heading">
+            {pkg.subagentRole ? "Скилл субагента" : "Пакет скилла"}
+          </h2>
         </div>
         <Badge tone={pkg.mode === "example" ? "neutral" : "success"}>
           {pkg.mode === "example"
@@ -115,7 +128,6 @@ export function SkillEditor({
             { value: "edit", label: "Редактор" },
           ]}
         />
-        <span className="editor-viewbar__meta">UTF-8</span>
       </div>
       <div
         className={`editor editor--${busy ? "loading" : view}`}
@@ -133,6 +145,7 @@ export function SkillEditor({
           </div>
         ) : view === "edit" ? (
           <textarea
+            ref={markdownField}
             aria-label="Markdown редактор"
             data-dictation
             spellCheck={false}
@@ -200,6 +213,9 @@ export function SkillEditor({
             ))}
           </div>
         )}
+        <div className="editor-voice">
+          <VoiceControl disabled={busy} prepareField={editForDictation} />
+        </div>
       </div>
       <div className="editor-status">
         <span>
@@ -277,9 +293,7 @@ export function SkillEditor({
         </Button>
       </div>
       <p className="export-note">
-        {pkg.mode === "example"
-          ? "Это пример пакета. Укажите источник, чтобы собрать свой."
-          : "Проверьте инструкции перед установкой в своего агента."}
+        <a href="#guide">Как установить скилл и субагента</a>
       </p>
     </section>
   );

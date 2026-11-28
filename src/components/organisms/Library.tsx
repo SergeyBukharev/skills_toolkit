@@ -1,7 +1,12 @@
-import { FolderOpen, Trash2, FileText } from "lucide-react";
+import { Trash2, FileText, ChevronRight } from "lucide-react";
 import type { SkillPackage } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
-import { Badge } from "../atoms/Badge.tsx";
+import { DeviceSkills } from "./DeviceSkills.tsx";
+const platformName = {
+  codex: "Codex",
+  claude: "Claude",
+  generic: "Универсальный",
+};
 export function Library({
   items,
   onOpen,
@@ -17,11 +22,8 @@ export function Library({
     <section className="library">
       <div className="section-title">
         <div>
-          <span className="eyebrow">ЛОКАЛЬНАЯ КОЛЛЕКЦИЯ</span>
-          <h1>Ваша библиотека.</h1>
-          <p className="muted">
-            Скиллы хранятся только в этом браузере. Экспортируйте важные пакеты.
-          </p>
+          <h1>Библиотека</h1>
+          <p className="muted">Сохранённые пакеты доступны в этом браузере.</p>
         </div>
         <Button variant="primary" onClick={onCreate}>
           Создать скилл
@@ -29,29 +31,30 @@ export function Library({
       </div>
       {!items.length ? (
         <div className="empty-state">
-          <FolderOpen size={40} strokeWidth={1} />
-          <h2>Здесь появятся ваши инструменты.</h2>
+          <h2>Нет сохранённых пакетов</h2>
           <p>Создайте скилл и нажмите «Сохранить» в редакторе.</p>
-          <Button onClick={onCreate}>Начать с источника</Button>
         </div>
       ) : (
         <div className="library-list">
           {items.map((pkg) => (
             <article key={pkg.id} className="library-item">
-              <div className="library-item__icon">
-                <FileText size={24} />
-              </div>
-              <div className="library-item__text">
-                <h2>{pkg.title}</h2>
-                <p>{pkg.url}</p>
-                <small>
-                  {new Date(pkg.createdAt).toLocaleDateString("ru")} ·{" "}
-                  {Object.keys(pkg.files).length} файлов
-                </small>
-              </div>
-              <Badge>{pkg.target}</Badge>
-              <Button onClick={() => onOpen(pkg)}>Открыть</Button>
               <button
+                type="button"
+                className="library-item__open"
+                onClick={() => onOpen(pkg)}
+                aria-label={`Открыть ${pkg.title}`}
+              >
+                <FileText size={21} aria-hidden="true" />
+                <span className="library-item__text">
+                  <strong>{pkg.title}</strong>
+                  <small>
+                    {platformName[pkg.target]} · {pkg.url}
+                  </small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 className="icon-button"
                 aria-label={`Удалить ${pkg.title}`}
                 onClick={() => onDelete(pkg.id)}
@@ -62,6 +65,7 @@ export function Library({
           ))}
         </div>
       )}
+      <DeviceSkills />
     </section>
   );
 }

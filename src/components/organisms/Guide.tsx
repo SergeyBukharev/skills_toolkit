@@ -1,66 +1,135 @@
 import { Button } from "../atoms/Button.tsx";
+import "./Guide.css";
+
 export function Guide({ onCreate }: { onCreate: () => void }) {
   return (
-    <section className="guide">
-      <span className="eyebrow">РУКОВОДСТВО</span>
-      <h1>
-        Меньше контекста.
-        <br />
-        Больше понимания.
-      </h1>
-      <p className="guide__intro">
-        Скилл — это папка с понятными инструкциями и материалами, которые агент
-        читает по мере необходимости.
-      </p>
-      <div className="guide-grid">
-        <article>
-          <h2>Начните с первоисточника</h2>
+    <section className="guide install-guide" aria-labelledby="install-heading">
+      <h1 id="install-heading">Установка скиллов</h1>
+      <ol className="install-guide__steps">
+        <li>Выберите Codex или Claude в поле «Экспорт для» и скачайте ZIP.</li>
+        <li>
+          Проверьте <code>README.md</code> в архиве и распакуйте служебные папки
+          в корень проекта. Сохраните структуру папок и название{" "}
+          <code>SKILL.md</code>.
+        </li>
+        <li>Начните сессию в этом проекте и проверьте вызов скилла.</li>
+      </ol>
+
+      <div className="install-guide__platforms">
+        <section aria-labelledby="codex-install">
+          <h2 id="codex-install">Codex</h2>
+          <dl>
+            <dt>Скилл</dt>
+            <dd>
+              <code>.agents/skills/&lt;имя&gt;/SKILL.md</code>
+            </dd>
+            <dt>Определение субагента</dt>
+            <dd>
+              <code>.codex/agents/&lt;имя-агента&gt;.toml</code>
+            </dd>
+          </dl>
           <p>
-            Вставьте URL документации, руководства или статьи. Укажите
-            конкретную задачу: не «всё о дизайне», а «проверять типографику
-            мобильного интерфейса».
+            В CLI или расширении откройте <code>/skills</code> или выберите
+            скилл через <code>$</code> в запросе.
           </p>
-        </article>
-        <article>
-          <h2>Задайте границы</h2>
           <p>
-            Выберите до 1, 3 или 6 страниц. Приложение читает исходную страницу
-            и подходящие внутренние ссылки. Внешние сайты и поиск по сети
-            остаются задачей агента по плану исследования.
+            Субагент наследует доступные скиллы. Его{" "}
+            <code>developer_instructions</code> указывают, какой{" "}
+            <code>SKILL.md</code> прочитать для задачи.
           </p>
-        </article>
-        <article>
-          <h2>Проверьте результат</h2>
+          <p className="install-guide__docs">
+            <a href="https://learn.chatgpt.com/docs/build-skills">
+              Скиллы в Codex
+            </a>
+            <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents">
+              Субагенты в Codex
+            </a>
+          </p>
+        </section>
+
+        <section aria-labelledby="claude-install">
+          <h2 id="claude-install">Claude Code</h2>
+          <dl>
+            <dt>Скилл</dt>
+            <dd>
+              <code>.claude/skills/&lt;имя&gt;/SKILL.md</code>
+            </dd>
+            <dt>Определение субагента</dt>
+            <dd>
+              <code>.claude/agents/&lt;имя-агента&gt;.md</code>
+            </dd>
+          </dl>
           <p>
-            Без API-ключа приложение собирает структуру из извлечённых
-            материалов. AI-доработка включается владельцем в серверном .env.
-            Измените инструкции в редакторе перед экспортом.
+            Для ручного вызова введите <code>/&lt;имя-скилла&gt;</code> в
+            запросе.
           </p>
-        </article>
-        <article>
-          <h2>Установите пакет</h2>
           <p>
-            Скачайте ZIP и распакуйте в корень проекта. Для Codex скиллы попадут
-            в .agents/skills/, для Claude — в .claude/skills/. Инструкции
-            установки и адаптеры субагентов находятся в архиве.
+            Поле <code>skills:</code> в определении субагента загружает
+            указанные скиллы при запуске. Используйте имя из{" "}
+            <code>SKILL.md</code>.
           </p>
-        </article>
+          <p className="install-guide__docs">
+            <a href="https://code.claude.com/docs/en/skills">
+              Скиллы в Claude Code
+            </a>
+            <a href="https://code.claude.com/docs/en/sub-agents#preload-skills-into-subagents">
+              Субагенты в Claude Code
+            </a>
+          </p>
+        </section>
       </div>
-      <div className="guide-notice">
-        <h2>Сайт не открывается?</h2>
+
+      <section
+        className="install-guide__delegation"
+        aria-labelledby="delegation-heading"
+      >
+        <h2 id="delegation-heading">Создание скилла для субагента</h2>
         <p>
-          Парсер читает публичный HTML без запуска JavaScript. Для страниц с
-          входом, защитой или динамическим контентом раскройте «Не получается
-          прочитать сайт?» и вставьте текст вручную.
+          В конструкторе выберите роль исследователя или ревьюера и уточните его
+          задачу. ZIP для Codex или Claude Code содержит отдельный скилл для
+          этой роли и определение субагента. Точные имена и пути указаны в{" "}
+          <code>README.md</code> архива.
         </p>
         <p>
-          Локальная библиотека не синхронизируется между устройствами.
-          Переносите скиллы с помощью ZIP. Мобильный интерфейс работает в
-          браузере; для доступа с телефона сервер должен быть доступен по сети.
+          Для проверки попросите основного агента делегировать тестовую задачу
+          по имени субагента из архива. «Поручи агенту{" "}
+          <code>&lt;имя-агента&gt;</code> проверить, какие выводы подтверждаются
+          источниками».
         </p>
-      </div>
+      </section>
+
+      <details className="install-guide__details">
+        <summary>Установка для всех проектов</summary>
+        <p>
+          Чтобы использовать папку скилла в нескольких проектах, скопируйте её в
+          домашний каталог:
+        </p>
+        <ul>
+          <li>
+            Codex <code>~/.agents/skills/</code>
+          </li>
+          <li>
+            Claude Code <code>~/.claude/skills/</code>
+          </li>
+        </ul>
+        <p>
+          Для личных субагентов используйте <code>~/.codex/agents/</code> или{" "}
+          <code>~/.claude/agents/</code>. Если в определении есть путь
+          относительно проекта, обновите его после переноса.
+        </p>
+      </details>
+
+      <details className="install-guide__details">
+        <summary>Если сайт не прочитался</summary>
+        <p>
+          Выберите «Вставить текст» и добавьте материалы вручную. Это поможет,
+          если сайт требует входа, рендерит текст через JavaScript или блокирует
+          запрос из браузера.
+        </p>
+      </details>
+
       <Button variant="primary" onClick={onCreate}>
-        Создать первый скилл
+        Открыть конструктор
       </Button>
     </section>
   );
