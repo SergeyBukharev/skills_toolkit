@@ -19,6 +19,7 @@ import { pageHref, routeFor, type Page } from "./lib/routes.ts";
 import { usePreferences } from "./lib/preferences.ts";
 import { playThemeSound } from "./lib/theme-sound.ts";
 import { installGamepadNavigation } from "./lib/gamepad.ts";
+import { useScrollHeader } from "./lib/useScrollHeader.ts";
 
 const loadLibrary = () => import("./components/organisms/Library.tsx");
 const loadGuide = () => import("./components/organisms/Guide.tsx");
@@ -93,6 +94,7 @@ export default function App() {
   const [upgrade, setUpgrade] = useState<"last-slot" | "full" | null>(null);
   const { language, theme, changeLanguage, changeTheme } = usePreferences();
   const en = language === "en";
+  const header = useScrollHeader();
   const main = useRef<HTMLElement>(null);
   const controller = useRef<AbortController | null>(null);
   const previousPage = useRef(page);
@@ -294,7 +296,7 @@ export default function App() {
       >
         {en ? "Skip to content" : "Перейти к содержимому"}
       </a>
-      <header className="site-header">
+      <header className="site-header" ref={header}>
         <Brand href={href("create")} language={language} route={page} />
         <nav aria-label={en ? "Main navigation" : "Основная навигация"}>
           {destinations.filter(({ id }) => localFeatures || id !== "templates").map((item) => (

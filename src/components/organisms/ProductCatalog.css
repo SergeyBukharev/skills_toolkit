@@ -71,7 +71,7 @@
   color: var(--ink);
   font-size: 1.2rem;
   font-weight: 630;
-  scroll-margin-block-start: 1rem;
+  scroll-margin-block-start: calc(var(--site-header-height, 0px) + 1rem);
 }
 
 .product-catalog__subheading { margin-block-start: 1.45rem; }
