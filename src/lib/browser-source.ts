@@ -1,6 +1,8 @@
 import { buildPackage, validateInput } from "../../shared/generator.ts";
 import { extractPage } from "../../shared/parse-source.ts";
 import { researchSources } from "../../shared/research.ts";
+import type { ReportStage } from "../../shared/generation-progress.ts";
+import { reconnect } from "./reconnect.ts";
 import { validateUrl } from "../../shared/source-url.ts";
 import type { SkillPackage } from "../../shared/types.ts";
 
@@ -45,8 +47,10 @@ export async function generateInBrowser(
   raw: unknown,
   signal: AbortSignal,
   request: typeof fetch = fetch,
+  report?: ReportStage,
 ): Promise<SkillPackage> {
   const input = validateInput(raw);
+  report?.(input.manualText ? "selecting" : "reading");
   const result = await researchSources(
     input,
     async (value) => {
@@ -56,12 +60,13 @@ export async function generateInBrowser(
           "Для чтения в браузере нужен HTTPS. Укажите HTTPS-адрес или вставьте текст страницы.",
         );
       }
+      signal.throwIfAborted();
       const controller = new AbortController();
       const cancel = () => controller.abort();
       const timeout = setTimeout(cancel, 12_000);
       signal.addEventListener("abort", cancel, { once: true });
       try {
-        const response = await request(url, {
+        const read = () => request(url, {
           method: "GET",
           mode: "cors",
           credentials: "omit",
@@ -70,6 +75,9 @@ export async function generateInBrowser(
           signal: controller.signal,
           headers: { Accept: "text/html,application/xhtml+xml" },
         });
+        const response = value === input.url
+          ? await reconnect(read, controller.signal, report)
+          : await read();
         if (
           !response.ok ||
           !/\b(?:text\/html|application\/xhtml\+xml)\b/i.test(
@@ -103,6 +111,8 @@ export async function generateInBrowser(
       }
     },
     signal,
+    () => report?.("selecting"),
   );
+  report?.("assembling");
   return buildPackage(input, result);
 }

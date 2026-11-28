@@ -1,47 +1,26 @@
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { isStaticSite } from "../../lib/generate.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Field } from "../molecules/Field.tsx";
-import { Notice, Skeleton } from "../molecules/Feedback.tsx";
+import { Skeleton } from "../molecules/Feedback.tsx";
+import { InventoryImport, type ImportedInventory } from "../molecules/InventoryImport.tsx";
+import { Segmented } from "../molecules/Segmented.tsx";
+import { parseInventory, type Inventory } from "../../lib/inventory-import.ts";
 import type { Language } from "../../lib/preferences.ts";
 
-type DeviceSkill = {
-  name: string;
-  path: string;
-  scope: string;
-  kind?: "installed" | "other";
-};
-type Inventory = { scannedAt: string; skills: DeviceSkill[] };
+type InventorySource = "device" | "import";
 const pageSize = 30;
-
-function parseInventory(value: unknown): Inventory {
-  if (!value || typeof value !== "object")
-    throw new Error("Неверный формат списка.");
-  const { scannedAt, skills } = value as Partial<Inventory>;
-  if (
-    typeof scannedAt !== "string" ||
-    !Array.isArray(skills) ||
-    !skills.every(
-      (skill) =>
-        skill &&
-        typeof skill.name === "string" &&
-        typeof skill.path === "string" &&
-        typeof skill.scope === "string",
-    )
-  )
-    throw new Error("Выберите JSON со списком скиллов.");
-  return { scannedAt, skills };
-}
 
 export function DeviceSkills({ language = "ru" }: { language?: Language }) {
   const en = language === "en";
-  const [inventory, setInventory] = useState<Inventory | null>(null);
+  const [deviceInventory, setDeviceInventory] = useState<Inventory | null>(null);
+  const [imported, setImported] = useState<ImportedInventory | null>(null);
+  const [source, setSource] = useState<InventorySource>("device");
   const [loading, setLoading] = useState(!isStaticSite);
   const [query, setQuery] = useState("");
   const [showCopies, setShowCopies] = useState(false);
   const [visible, setVisible] = useState(pageSize);
-  const [error, setError] = useState(false);
   useEffect(() => {
     if (isStaticSite) return;
     const controller = new AbortController();
@@ -50,7 +29,10 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
       mode: "same-origin",
     })
       .then(async (response) => {
-        if (response.ok) setInventory(parseInventory(await response.json()));
+        if (response.ok) {
+          const inventory = parseInventory(await response.json());
+          if (!controller.signal.aborted) setDeviceInventory(inventory);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -59,31 +41,22 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
     return () => controller.abort();
   }, []);
 
-  async function importList(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      if (file.size > 5_000_000)
-        throw new Error("Выберите JSON размером до 5 МБ.");
-      setInventory(parseInventory(JSON.parse(await file.text())));
-      setQuery("");
-      setShowCopies(false);
-      setVisible(pageSize);
-      setError(false);
-    } catch {
-      setError(true);
-    }
+  function selectSource(next: InventorySource) {
+    setSource(next);
+    setQuery("");
+    setShowCopies(false);
+    setVisible(pageSize);
   }
 
-  const search = query.trim().toLocaleLowerCase("ru");
+  const inventory = source === "import" ? imported?.inventory : deviceInventory;
+  const search = query.trim().toLocaleLowerCase(language);
   const installedCount =
     inventory?.skills.filter((skill) => skill.kind !== "other").length ?? 0;
   const otherCount = (inventory?.skills.length ?? 0) - installedCount;
   const matches =
     inventory?.skills
       .filter(({ name, path, scope }) =>
-        `${name} ${scope} ${path}`.toLocaleLowerCase("ru").includes(search),
+        `${name} ${scope} ${path}`.toLocaleLowerCase(language).includes(search),
       )
       .filter((skill) => showCopies || skill.kind !== "other") ?? [];
   const scannedAt = inventory && new Date(inventory.scannedAt);
@@ -94,18 +67,43 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
         {en ? "Skills on this device" : "Скиллы на устройстве"} {inventory && <span>{installedCount}</span>}
       </summary>
       <div className="device-skills__body">
-        {scannedAt && !Number.isNaN(scannedAt.valueOf()) && (
-          <p className="muted">
-            {en ? "Agent folders · scanned" : "В каталогах агентов · список от"} {scannedAt.toLocaleDateString(language)}
-          </p>
-        )}
-        {loading ? (
+        <InventoryImport
+          selected={imported}
+          language={language}
+          onImport={(selection) => {
+            setImported(selection);
+            selectSource("import");
+          }}
+          onRemove={() => {
+            setImported(null);
+            selectSource("device");
+          }}
+        />
+        {loading && !inventory ? (
           <div role="status" aria-label={en ? "Loading local skills" : "Загрузка локальных скиллов"}>
             <Skeleton className="page-skeleton__line" />
           </div>
         ) : inventory ? (
-          <>
-            <Field label={en ? "Search installed skills" : "Поиск по установленным скиллам"}>
+          <div className="device-skills__inventory">
+            {deviceInventory && imported && (
+              <Segmented<InventorySource>
+                label={en ? "Skill list source" : "Источник списка скиллов"}
+                value={source}
+                onChange={selectSource}
+                options={[
+                  { value: "device", label: en ? "Device scan" : "Скан устройства" },
+                  { value: "import", label: en ? "Imported list" : "Список из файла" },
+                ]}
+              />
+            )}
+            {scannedAt && (
+              <p className="device-skills__metadata">
+                {source === "import"
+                  ? (en ? "Snapshot from" : "Снимок от")
+                  : (en ? "Agent folders · scanned" : "В каталогах агентов · список от")} {scannedAt.toLocaleDateString(language)}
+              </p>
+            )}
+            {inventory.skills.length > 0 && <Field label={en ? "Search the skill list" : "Поиск по списку скиллов"}>
               {(id) => (
                 <div className="input-icon">
                   <Search size={16} aria-hidden="true" />
@@ -120,7 +118,7 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
                   />
                 </div>
               )}
-            </Field>
+            </Field>}
             {otherCount > 0 && (
               <label className="device-skills__copies">
                 <input
@@ -145,7 +143,11 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
                 ))}
               </ul>
             ) : (
-              <p role="status">{en ? "No skills found." : "Ничего не найдено."}</p>
+              <p role="status">
+                {inventory.skills.length === 0
+                  ? (en ? "This list is empty." : "В этом списке нет скиллов.")
+                  : (en ? "No skills found." : "Ничего не найдено.")}
+              </p>
             )}
             {matches.length > visible && (
               <Button
@@ -155,29 +157,8 @@ export function DeviceSkills({ language = "ru" }: { language?: Language }) {
                 {en ? "Show more" : "Показать ещё"} ({matches.length - visible})
               </Button>
             )}
-          </>
-        ) : (
-          <>
-            <p>
-              {en ? "Choose a local inventory file. It is read on your device." : "Выберите локальный файл списка. Браузер прочитает его на устройстве."}
-            </p>
-            <Field label={en ? "Skill inventory file" : "Файл списка скиллов"}>
-              {(id) => (
-                <input
-                  id={id}
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={importList}
-                />
-              )}
-            </Field>
-          </>
-        )}
-        {error && (
-          <Notice tone="error" role="alert" onDismiss={() => setError(false)} dismissLabel={en ? "Dismiss error" : "Закрыть ошибку"}>
-            {en ? "Could not read the list. Choose an installed-skills.json file under 5 MB." : "Не удалось прочитать список. Выберите файл installed-skills.json размером до 5 МБ."}
-          </Notice>
-        )}
+          </div>
+        ) : null}
       </div>
     </details>
   );

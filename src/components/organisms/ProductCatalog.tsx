@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Download, Search } from "lucide-react";
+import { Check, ChevronRight, Download, FileText, Search, X } from "lucide-react";
 import type {
   CatalogBranch,
   CatalogEntry,
@@ -20,6 +20,13 @@ type EntryPlacement = {
   entry: CatalogEntry;
   ancestors: string[];
   kind: number;
+};
+type TemplatePreview = {
+  slug: string;
+  title: string;
+  description: string;
+  kind: number;
+  category?: string;
 };
 const endpoint = "/api/product-skills";
 const englishSections = [
@@ -64,10 +71,14 @@ export function ProductCatalog({
   const [actionError, setActionError] = useState<{ operation: "open"; title: string } | { operation: "download" } | null>(null);
   const [sectionIndex, setSectionIndex] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [selectedSlug, setSelectedSlug] = useState("");
+  const [preview, setPreview] = useState<TemplatePreview | null>(null);
   const [opening, setOpening] = useState("");
   const [exporting, setExporting] = useState<"catalog" | "mega" | "">("");
   const request = useRef<AbortController | null>(null);
   const methods = useRef<HTMLHeadingElement>(null);
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const previewOpener = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (isStaticSite) return;
@@ -87,6 +98,14 @@ export function ProductCatalog({
       request.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    const dialog = previewDialog.current;
+    if (preview && dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLButtonElement>(".template-preview__action")?.focus();
+    }
+  }, [preview]);
 
   const entries = useMemo(
     () => new Map(catalog?.entries.map((entry) => [entry.id, entry])),
@@ -123,6 +142,31 @@ export function ProductCatalog({
         methods.current?.focus({ preventScroll: true });
         methods.current?.scrollIntoView({ block: "start" });
       });
+  }
+
+  function selectTemplate(entry: CatalogEntry, kind: number, opener: HTMLButtonElement) {
+    const category = catalog?.sections[kind];
+    previewOpener.current = opener;
+    setActionError(null);
+    setSelectedSlug(entry.slug);
+    setPreview({
+      slug: entry.slug,
+      title: entry.title,
+      description: entry.description,
+      kind,
+      category: en ? englishSections[kind] || category?.title : category?.title,
+    });
+  }
+
+  function closePreview() {
+    request.current?.abort();
+    setOpening("");
+    setActionError(null);
+    setPreview(null);
+    const opener = previewOpener.current;
+    requestAnimationFrame(() => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    });
   }
 
   async function open(slug: string, title: string) {
@@ -176,9 +220,11 @@ export function ProductCatalog({
             <button
               type="button"
               className="product-catalog__card"
-              onClick={() => open(entry.slug, entry.title)}
+              onClick={(event) => selectTemplate(entry, kind, event.currentTarget)}
               disabled={Boolean(opening)}
-              aria-label={`${en ? "Open" : "Открыть"} ${entry.title}`}
+              aria-label={entry.title}
+              aria-haspopup="dialog"
+              aria-pressed={selectedSlug === entry.slug}
             >
               <CatalogArt kind={kind} seed={entry.slug} />
               <span className="product-catalog__card-content">
@@ -189,11 +235,12 @@ export function ProductCatalog({
                 )}
                 <strong>
                   {entry.title}
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <span className="product-catalog__card-marker">
+                    <ChevronRight size={15} aria-hidden="true" />
+                    <Check size={15} aria-hidden="true" />
+                  </span>
                 </strong>
-                <small lang={opening === entry.slug ? language : "ru"}>
-                  {opening === entry.slug ? (en ? "Opening…" : "Открываем…") : entry.description}
-                </small>
+                <small lang="ru">{entry.description}</small>
               </span>
             </button>
           </li>
@@ -232,7 +279,7 @@ export function ProductCatalog({
       {loadError && <Notice tone="error" role="alert">
         {en ? "Could not load your local catalog. Reload the page to try again." : "Не удалось загрузить локальный каталог. Обновите страницу, чтобы повторить."}
       </Notice>}
-      {actionError && (
+      {actionError && !preview && (
         <Notice tone="error" role="alert" className="product-catalog__notice" onDismiss={() => setActionError(null)} dismissLabel={en ? "Dismiss error" : "Закрыть ошибку"}>
           {actionError.operation === "download"
             ? (en ? "Could not download the ZIP. Try again." : "Не удалось скачать архив. Попробуйте ещё раз.")
@@ -312,7 +359,10 @@ export function ProductCatalog({
                       <span className="product-catalog__card-content">
                         <strong>
                           {en ? englishSections[index] || item.title : item.title}
-                          <ChevronRight size={16} aria-hidden="true" />
+                          <span className="product-catalog__card-marker">
+                            <ChevronRight size={15} aria-hidden="true" />
+                            <Check size={15} aria-hidden="true" />
+                          </span>
                         </strong>
                         <small>
                           {en ? "Methods: " : "Методов: "}
@@ -352,8 +402,9 @@ export function ProductCatalog({
                 <Button
                   type="button"
                   className="product-catalog__navigator"
-                  onClick={() => open(navSkill.slug, navSkill.title)}
+                  onClick={(event) => selectTemplate(navSkill, 8, event.currentTarget)}
                   disabled={Boolean(opening)}
+                  aria-haspopup="dialog"
                 >
                   {en ? "Open contents skill" : "Открыть скилл по оглавлению"}
                 </Button>
@@ -374,6 +425,56 @@ export function ProductCatalog({
             </>
           )}
         </>
+      )}
+      {preview && (
+        <dialog
+          ref={previewDialog}
+          className="template-preview"
+          aria-labelledby="template-preview-title"
+          aria-describedby="template-preview-description"
+          onCancel={(event) => {
+            event.preventDefault();
+            closePreview();
+          }}
+          onClose={closePreview}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closePreview();
+          }}
+        >
+          <div className="template-preview__panel">
+            <div className="template-preview__cover">
+              <CatalogArt kind={preview.kind} seed={preview.slug} interactive={false} />
+              <button
+                type="button"
+                className="template-preview__close"
+                aria-label={en ? "Close preview" : "Закрыть обложку"}
+                onClick={closePreview}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="template-preview__body">
+              {preview.category && <p className="template-preview__category">{preview.category}</p>}
+              <h2 id="template-preview-title" lang="ru">{preview.title}</h2>
+              <p id="template-preview-description" lang="ru">{preview.description}</p>
+              {actionError?.operation === "open" && (
+                <Notice tone="error" role="alert" className="template-preview__error">
+                  {en ? "Could not open the template. Try again." : "Не удалось открыть шаблон. Попробуйте ещё раз."}
+                </Notice>
+              )}
+              <Button
+                type="button"
+                variant="primary"
+                className="template-preview__action"
+                disabled={Boolean(opening)}
+                onClick={() => open(preview.slug, preview.title)}
+              >
+                <FileText size={17} aria-hidden="true" />
+                {opening ? (en ? "Opening…" : "Открываем…") : (en ? "Open in editor" : "Открыть в редакторе")}
+              </Button>
+            </div>
+          </div>
+        </dialog>
       )}
     </section>
   );

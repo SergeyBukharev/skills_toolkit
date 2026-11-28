@@ -361,8 +361,43 @@ const bundle = {
   warnings: [],
   files,
 };
+
+const indexed = new Set();
+const ultraIndex = hierarchy.sections.flatMap(({ title, groups }) => {
+  const methods = fromIds(groups?.flatMap(({ ids }) => ids) ?? []);
+  for (const method of methods) indexed.add(method.slug);
+  return [`### ${title}`, methods.map((entry) => `- [${escape(entry.title)}](#${entry.slug})`).join("\n")];
+});
+const outsideIndex = entries.filter(({ slug }) => !indexed.has(slug));
+const ultraBody = [
+  "# UltraMegaSkill",
+  `Единый Markdown с ${entries.length} процедурами. Начни с оглавления, прочитай подходящий раздел и верни свидетельства, ограничения и следующий шаг.`,
+  "Для Codex или Claude Code используй файл как `SKILL.md` в папке `ultra-mega-skill`. Для других агентов можно передать Markdown как контекст задачи.",
+  "## Категории",
+  ...ultraIndex,
+  ...(outsideIndex.length ? [
+    "### Оглавление и дополнительные методы",
+    outsideIndex.map((entry) => `- [${escape(entry.title)}](#${entry.slug})`).join("\n"),
+  ] : []),
+  ...entries.flatMap((entry) => [
+    `## ${entry.slug}`,
+    methodFiles[reference(entry)]
+      .replace(/^# ([^\r\n]+)\r?\n+/, "**$1**\n\n")
+      .replace(/^(#{2,5}) /gm, "$1# ")
+      .trimEnd(),
+  ]),
+].join("\n\n");
+const ultra = `---
+name: ultra-mega-skill
+description: ${JSON.stringify(description)}
+---
+
+${ultraBody}
+`;
+
 await Promise.all([
   writeFile(new URL("mega-package.json", dist), JSON.stringify(bundle)),
+  writeFile(new URL("UltraMegaSkill.md", dist), ultra),
   zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }).then(
     (archive) => writeFile(new URL(`${slug}-skill.zip`, dist), archive),
   ),

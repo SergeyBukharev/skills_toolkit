@@ -4,6 +4,7 @@ export async function researchSources(
   input: GenerateInput,
   read: (url: string) => Promise<SourcePage>,
   signal?: AbortSignal,
+  onFirstPage?: () => void,
 ): Promise<ResearchResult> {
   signal?.throwIfAborted();
   if (input.manualText)
@@ -34,6 +35,7 @@ export async function researchSources(
     throw new Error(
       "На странице мало доступного текста. Возможно, сайт требует JavaScript или вход. Вставьте текст вручную.",
     );
+  onFirstPage?.();
   const result: ResearchResult = { pages: [page], warnings: [] };
   const words = input.focus
     .toLowerCase()

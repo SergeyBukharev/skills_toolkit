@@ -31,6 +31,20 @@ test("API validates requests and generates a manual source package without netwo
     assert.equal(pkg.mode, "structured");
     assert.equal(pkg.pages[0].method, "manual");
     assert.match(pkg.files["SKILL.md"], /Typography/);
+    const progress = await fetch(url + "/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+      body: JSON.stringify({
+        url: "https://example.org",
+        topic: "Typography",
+        manualText: "Use a clear hierarchy and a spacing scale. Verify legibility on small screens and check contrast between text and background.",
+      }),
+    });
+    assert.match(progress.headers.get("content-type") ?? "", /application\/x-ndjson/);
+    const events = (await progress.text()).trim().split("\n").map((line) => JSON.parse(line));
+    assert.deepEqual(events.slice(0, -1).map((event) => event.stage), ["selecting", "assembling"]);
+    assert.equal(events.at(-1).type, "result");
+    assert.match(events.at(-1).package.files["SKILL.md"], /Typography/);
     const unicode = await fetch(url + "/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

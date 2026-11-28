@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { validateInput, buildPackage } from "./generator.ts";
 import { research } from "./crawl.ts";
 import { enhancePackage } from "./ai.ts";
+import { progressMediaType, type GenerationEvent, type GenerationStage } from "../shared/generation-progress.ts";
 
 const inventoryFile = new URL(
   "../.local/installed-skills.json",
@@ -143,17 +144,41 @@ export function createApp(
       return;
     }
     active++;
+    const stream = req.get("accept")?.split(",").some(
+      (value) => value.trim() === progressMediaType,
+    );
+    const request = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) request.abort();
+    });
+    res.vary("Accept");
+    const writeEvent = (event: GenerationEvent) => {
+      if (!res.destroyed) res.write(JSON.stringify(event) + "\n");
+    };
+    const report = (stage: GenerationStage) => {
+      if (stream) writeEvent({ type: "stage", stage });
+    };
     try {
-      const result = await research(input);
+      if (stream) res.type(progressMediaType);
+      report(input.manualText ? "selecting" : "reading");
+      const result = await research(input, undefined, request.signal, () => report("selecting"));
+      request.signal.throwIfAborted();
+      report("assembling");
       const pkg = await enhancePackage(buildPackage(input, result), input);
-      res.json(pkg);
+      if (res.destroyed) return;
+      if (stream) {
+        writeEvent({ type: "result", package: pkg });
+        res.end();
+      } else res.json(pkg);
     } catch (error) {
-      res.status(422).json({
-        error:
-          error instanceof Error
-            ? error.message
-            : "Не удалось прочитать сайт. Попробуйте вставить текст вручную.",
-      });
+      if (res.destroyed) return;
+      const message = error instanceof Error
+        ? error.message
+        : "Не удалось прочитать сайт. Попробуйте вставить текст вручную.";
+      if (stream) {
+        writeEvent({ type: "error", error: message });
+        res.end();
+      } else res.status(422).json({ error: message });
     } finally {
       active--;
     }

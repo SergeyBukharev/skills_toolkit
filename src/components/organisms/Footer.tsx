@@ -73,6 +73,10 @@ export function Footer({
         </a>
       </div>
       <p className="toolkit-footer__credit">
+        <a href={pageHref("terms", location.pathname, base)} className="toolkit-footer__terms">
+          {language === "ru" ? "Пользовательское соглашение" : "Terms of use"}
+        </a>
+        <span aria-hidden="true"> · </span>
         {language === "ru" ? "Вдохновлено " : "Inspired by "}
         <a href="https://drams.framer.website/" target="_blank" rel="noreferrer">
           Drams

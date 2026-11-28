@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { X } from "lucide-react";
+import { Files, X } from "lucide-react";
 import { Button } from "../atoms/Button.tsx";
 import { FREE_SLOTS } from "../../lib/library-limit.ts";
 import { Notice } from "../molecules/Feedback.tsx";
@@ -151,15 +151,22 @@ export function UpgradeDialog({
             {lastSlot ? (en ? "Tenth skill saved" : "Десятый скилл сохранён") : (en ? "Library is full" : "Библиотека заполнена")}
           </h2>
           <Notice id={description} className="upgrade-dialog__notice" tone={lastSlot ? "info" : "warning"}>
-            {en ? `The free library holds ${FREE_SLOTS} skills. Free a slot or download this skill as Markdown or ZIP.` : `В бесплатной библиотеке ${FREE_SLOTS} мест. Освободите место или скачайте скилл в Markdown или ZIP.`}
+            {en ? `${FREE_SLOTS} free slots used. Free a slot or download this skill.` : `Заняты все ${FREE_SLOTS} бесплатных мест. Освободите место или скачайте скилл.`}
           </Notice>
+          <div className="upgrade-dialog__offer">
+            <Files size={20} aria-hidden="true" />
+            <div>
+              <strong>UltraMegaSkill.md</strong>
+              <p>{en ? "Pro includes all skills from every category in one Markdown file for Codex, Claude Code, and other agents." : "Покупка Pro включает все скиллы из каждой категории в одном Markdown-файле для Codex, Claude Code и других агентов."}</p>
+            </div>
+          </div>
           <div className="upgrade-dialog__actions">
-            <Button variant="dark" onClick={onLibrary}>
+            <Button variant="primary" onClick={onLibrary}>
               {en ? "Open library" : "Открыть библиотеку"}
             </Button>
             <Button onClick={onClose}>{en ? "Back to editor" : "К редактору"}</Button>
           </div>
-          <small>{en ? "Pro is currently unavailable." : "Подключение Pro пока недоступно."}</small>
+          <small>{en ? "Pro purchases are currently unavailable." : "Покупка Pro пока недоступна."}</small>
         </div>
       </div>
     </dialog>

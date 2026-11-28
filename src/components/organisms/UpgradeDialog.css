@@ -30,7 +30,7 @@
 .access-pass {
   display: block;
   width: 100%;
-  height: clamp(10rem, 30dvh, 14rem);
+  height: clamp(6.5rem, 22dvh, 12rem);
 }
 .access-pass__pendulum {
   transform-origin: 50% 18%;
@@ -87,6 +87,35 @@
 }
 .upgrade-dialog__notice {
   margin-bottom: 1rem;
+}
+.upgrade-dialog__offer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.7rem;
+  margin-block-end: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.upgrade-dialog__offer strong {
+  font: 0.9rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+.upgrade-dialog__body .upgrade-dialog__offer p {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin: 0.23rem 0 0;
+}
+.upgrade-dialog__offer > svg {
+  margin-block-start: 0.1rem;
+  color: var(--accent-dark);
+}
+@media (max-height: 680px) {
+  .access-pass {
+    height: clamp(5rem, 18dvh, 10rem);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .access-pass__pendulum,

@@ -6,9 +6,11 @@ import { parsePage } from "./parser.ts";
 export function research(
   input: GenerateInput,
   read = fetchPage,
+  signal?: AbortSignal,
+  onFirstPage?: () => void,
 ): Promise<ResearchResult> {
   return researchSources(input, async (url) => {
     const page = await read(url);
     return parsePage(page.html, page.url);
-  });
+  }, signal, onFirstPage);
 }

@@ -16,13 +16,20 @@ export function downloadMarkdown(text: string) {
     "SKILL.md",
   );
 }
-export async function downloadPackage(pkg: SkillPackage, target: Target) {
+export async function downloadPackage(
+  pkg: SkillPackage,
+  target: Target,
+  onProgress?: (percent: number) => void,
+) {
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   for (const [path, content] of Object.entries(packageFiles(pkg, target)))
     zip.file(path, content);
   saveBlob(
-    await zip.generateAsync({ type: "blob", compression: "DEFLATE" }),
+    await zip.generateAsync(
+      { type: "blob", compression: "DEFLATE" },
+      onProgress && (({ percent }) => onProgress(percent)),
+    ),
     `${pkg.slug}-${target}.zip`,
   );
 }

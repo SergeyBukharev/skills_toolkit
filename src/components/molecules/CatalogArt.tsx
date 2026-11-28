@@ -256,19 +256,36 @@ function Illustration({ kind, position }: { kind: number; position: number }) {
   }
 }
 
-export function CatalogArt({ kind, seed }: { kind: number; seed: string }) {
+export function CatalogArt({
+  kind,
+  seed,
+  interactive = true,
+}: {
+  kind: number;
+  seed: string;
+  interactive?: boolean;
+}) {
   const [active, setActive] = useState(false);
-  const frame = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const shadow = useId();
-  const position =
-    [...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
+  const pattern = [...seed].reduce(
+    (value, char) => Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0,
+    2166136261,
+  );
+  const position = pattern % 3;
 
   useEffect(() => {
     const element = frame.current?.parentElement;
-    if (!element) return;
-    const show = () => setActive(true);
-    const hide = () => setActive(false);
+    if (!element || !interactive) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const show = (event: Event) => {
+      if (!motion.matches && (!("pointerType" in event) || event.pointerType === "mouse"))
+        setActive(true);
+    };
+    const hide = () => {
+      if (!element.matches(":focus-visible, :hover")) setActive(false);
+    };
     element.addEventListener("pointerenter", show);
     element.addEventListener("pointerleave", hide);
     element.addEventListener("focus", show);
@@ -279,7 +296,7 @@ export function CatalogArt({ kind, seed }: { kind: number; seed: string }) {
       element.removeEventListener("focus", show);
       element.removeEventListener("blur", hide);
     };
-  }, []);
+  }, [interactive]);
 
   useEffect(() => {
     if (
@@ -302,7 +319,7 @@ export function CatalogArt({ kind, seed }: { kind: number; seed: string }) {
   }, [active, position]);
 
   return (
-    <div ref={frame} className="catalog-art" aria-hidden="true">
+    <span ref={frame} className="catalog-art" data-kind={kind} aria-hidden="true">
       <svg viewBox="0 0 220 164" focusable="false">
         <defs>
           <radialGradient id={shadow}>
@@ -310,10 +327,24 @@ export function CatalogArt({ kind, seed }: { kind: number; seed: string }) {
             <stop offset="1" stopColor="#21241e" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <ellipse cx="110" cy="130" rx="72" ry="15" fill={`url(#${shadow})`} />
-        <Illustration kind={kind} position={position} />
+        <g className="catalog-art__assembly">
+          <ellipse cx="110" cy="130" rx="72" ry="15" fill={`url(#${shadow})`} />
+          <Illustration kind={kind} position={position} />
+        </g>
+        <g fill="currentColor" opacity=".29">
+          {Array.from({ length: 6 }, (_, index) => (
+            <rect
+              key={index}
+              x={18 + index * 5}
+              y="133"
+              width="2"
+              height={3 + ((pattern >>> (index * 3)) & 7)}
+              rx="1"
+            />
+          ))}
+        </g>
       </svg>
       {active && <canvas ref={canvas} width={220} height={164} />}
-    </div>
+    </span>
   );
 }

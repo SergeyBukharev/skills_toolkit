@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState
 import { Moon, Sun } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import type { GenerateInput, SkillPackage } from "../shared/types.ts";
+import type { GenerationStage } from "../shared/generation-progress.ts";
 import { Brand } from "./components/atoms/Brand.tsx";
 import { Button } from "./components/atoms/Button.tsx";
 import { feedbackIcons, Notice, PageSkeleton, type FeedbackTone } from "./components/molecules/Feedback.tsx";
@@ -17,6 +18,7 @@ import { loadProductCatalog } from "./lib/catalog-cache.ts";
 import { pageHref, routeFor, type Page } from "./lib/routes.ts";
 import { usePreferences } from "./lib/preferences.ts";
 import { playThemeSound } from "./lib/theme-sound.ts";
+import { installGamepadNavigation } from "./lib/gamepad.ts";
 
 const loadLibrary = () => import("./components/organisms/Library.tsx");
 const loadGuide = () => import("./components/organisms/Guide.tsx");
@@ -24,6 +26,7 @@ const loadTemplates = () => import("./components/organisms/ProductCatalog.tsx");
 const Library = lazy(() => loadLibrary().then(({ Library }) => ({ default: Library })));
 const Guide = lazy(() => loadGuide().then(({ Guide }) => ({ default: Guide })));
 const ProductCatalog = lazy(() => loadTemplates().then(({ ProductCatalog }) => ({ default: ProductCatalog })));
+const Terms = lazy(() => import("./components/organisms/Terms.tsx").then(({ Terms }) => ({ default: Terms })));
 const NotFound = lazy(() => import("./components/organisms/NotFound.tsx").then(({ NotFound }) => ({ default: NotFound })));
 
 const base = import.meta.env.BASE_URL;
@@ -82,6 +85,8 @@ export default function App() {
   const [pkg, setPkg] = useState<SkillPackage>(example);
   const [library, setLibrary] = useState(readLibrary);
   const [busy, setBusy] = useState(false);
+  const [generationStage, setGenerationStage] = useState<GenerationStage>("reading");
+  const [generatedId, setGeneratedId] = useState<string>();
   const [error, setError] = useState("");
   const [mode, setMode] = useState("structured");
   const [upgrade, setUpgrade] = useState<"last-slot" | "full" | null>(null);
@@ -111,10 +116,17 @@ export default function App() {
     window.addEventListener("hashchange", handle);
     window.addEventListener("pointerdown", pointerFocus, true);
     window.addEventListener("keydown", keyboardFocus, true);
+    const stopGamepad = installGamepadNavigation(() => {
+      if (getPage() === "create") return;
+      const destination = href("create");
+      if (destination.startsWith("#")) location.hash = destination;
+      else location.assign(destination);
+    });
     return () => {
       window.removeEventListener("hashchange", handle);
       window.removeEventListener("pointerdown", pointerFocus, true);
       window.removeEventListener("keydown", keyboardFocus, true);
+      stopGamepad();
       controller.current?.abort();
     };
   }, []);
@@ -127,7 +139,9 @@ export default function App() {
   }, [page]);
 
   useEffect(() => {
-    const name = page === "not-found"
+    const name = page === "terms"
+      ? en ? "Terms of use" : "Пользовательское соглашение"
+      : page === "not-found"
       ? en ? "Page not found" : "Страница не найдена"
       : destinations.find((entry) => entry.id === page)?.[language];
     document.title = name ? `${name} — Skills Toolkit` : "Skills Toolkit";
@@ -151,11 +165,16 @@ export default function App() {
     const abort = new AbortController();
     controller.current = abort;
     setBusy(true);
+    setGeneratedId(undefined);
+    setGenerationStage(input.manualText ? "selecting" : "reading");
     setError("");
     try {
-      const data = await generateSkill(input, abort.signal);
+      const data = await generateSkill(input, abort.signal, (stage) => {
+        if (!abort.signal.aborted) setGenerationStage(stage);
+      });
       if (abort.signal.aborted) return;
       setPkg(data);
+      setGeneratedId(data.id);
       notify(en ? "Skill ready. Review the instructions before downloading." : "Скилл готов. Проверьте инструкции перед скачиванием.");
       if (window.matchMedia("(max-width: 650px)").matches) {
         requestAnimationFrame(() => document.getElementById("result-heading")?.scrollIntoView({ block: "start" }));
@@ -206,6 +225,7 @@ export default function App() {
     controller.current?.abort();
     setBusy(false);
     setError("");
+    setGeneratedId(undefined);
     setPkg(item);
     openingEditor.current = true;
     navigate("create");
@@ -351,6 +371,8 @@ export default function App() {
                   onNotice={notify}
                   language={language}
                   guideHref={href("guide")}
+                  generationStage={generationStage}
+                  generated={generatedId === pkg.id}
                 />
               </div>
             </>
@@ -360,6 +382,8 @@ export default function App() {
             <ProductCatalog onOpen={openPackage} language={language} />
           ) : page === "guide" ? (
             <Guide onCreate={() => navigate("create")} language={language} />
+          ) : page === "terms" ? (
+            <Terms language={language} />
           ) : (
             <NotFound onCreate={() => navigate("create")} language={language} path={location.pathname === base ? location.hash : location.pathname} />
           )}

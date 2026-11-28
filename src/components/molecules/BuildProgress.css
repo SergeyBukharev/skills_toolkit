@@ -1,0 +1,83 @@
+.editor > .build-progress {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  min-block-size: 0;
+  padding: clamp(0.65rem, 4vw, 1.5rem);
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 18%, color-mix(in srgb, var(--control) 65%, transparent), transparent 58%),
+    var(--surface);
+}
+.build-progress__diagram {
+  display: block;
+  overflow: visible;
+  block-size: clamp(59px, 13dvh, 98px);
+  inline-size: auto;
+  color: var(--accent-dark);
+}
+.build-progress__track {
+  stroke: var(--line);
+  stroke-dasharray: 2 4;
+  fill: none;
+}
+.build-progress__sheet {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  transform-origin: center;
+  transition: transform var(--motion-normal) var(--motion-out);
+}
+.build-progress[data-stage="selecting"] .build-progress__sheet { transform: translateX(-4px) rotate(-5deg); }
+.build-progress[data-stage="assembling"] .build-progress__sheet { transform: translateY(-5px) scale(1.08); }
+.build-progress__beam { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.build-progress[data-stage="reconnecting"] .build-progress__diagram { color: var(--tone-warning); }
+.build-progress__diagram circle { fill: currentColor; }
+.build-progress__copy strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.05rem, 2.5vw, 1.45rem);
+  font-weight: 590;
+  letter-spacing: -0.03em;
+}
+.build-progress__copy p {
+  max-inline-size: 29ch;
+  margin: 0.3rem auto 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.build-progress__steps {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--muted);
+  font: 0.65rem/1.4 var(--mono);
+}
+.build-progress__steps li::before {
+  content: "";
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 0.32rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+.build-progress__steps li[data-state="current"] { color: var(--ink); }
+.build-progress__steps li[data-state="current"]::before { background: var(--accent); }
+.build-progress__steps li[data-state="done"]::before { background: var(--tone-success); }
+@media (prefers-reduced-motion: no-preference) {
+  .build-progress__copy strong { animation: build-label 220ms var(--motion-out) both; }
+  .build-progress__beam { animation: build-scan 2s ease-in-out 3 alternate both; }
+}
+@keyframes build-label {
+  from { opacity: 0; transform: translateY(4px); font-variation-settings: "wght" 480; }
+  to { font-variation-settings: "wght" 590; }
+}
+@keyframes build-scan {
+  from { transform: translateY(-9px); opacity: 0.5; }
+  to { transform: translateY(19px); opacity: 1; }
+}

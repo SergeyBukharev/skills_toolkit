@@ -7,8 +7,10 @@ import {
   Palette,
   MousePointer2,
   CircleHelp,
+  Check,
   X,
 } from "lucide-react";
+import "./DesignStarters.css";
 
 const starters = [
   {
@@ -82,17 +84,30 @@ const starters = [
 const copy = {
   ru: {
     label: "Шаблоны для дизайнеров",
+    selected: "Выбранный шаблон",
     help: "Как работают шаблоны",
     instructions: "Шаблон заполнит поле «Что изучить». Проверьте текст и уточните его перед сборкой.",
     close: "Закрыть подсказку о шаблонах",
   },
   en: {
     label: "Design templates",
+    selected: "Selected template",
     help: "How templates work",
     instructions: "A template fills in “What to research.” Review the text and adapt it before you build.",
     close: "Close the template help",
   },
 };
+
+function StarterCover({ starter }: { starter: (typeof starters)[number] }) {
+  const Icon = starter.icon;
+  return (
+    <span className="design-starter__cover" data-starter={starter.en.label} aria-hidden="true">
+      <span className="design-starter__glyph">
+        <Icon size={19} strokeWidth={1.55} />
+      </span>
+    </span>
+  );
+}
 
 export function DesignStarters({
   focus,
@@ -105,28 +120,44 @@ export function DesignStarters({
 }) {
   const helpId = useId();
   const t = copy[language];
+  const selected = starters.find((starter) => focus === starter.en.focus || focus === starter.ru.focus);
   return (
     <>
       <div
-        className="design-starters"
+        className="design-starter-grid"
         role="group"
         aria-label={t.label}
       >
-        {starters.map(({ icon: Icon, en, ru }) => {
-          const { label, focus: instruction } = language === "en" ? en : ru;
+        {starters.map((starter) => {
+          const { label, focus: instruction } = starter[language];
           return (
             <button
               type="button"
-              key={en.label}
-              aria-pressed={focus === en.focus || focus === ru.focus}
+              className="design-starter"
+              key={starter.en.label}
+              aria-pressed={selected === starter}
               onClick={() => onChoose(instruction)}
             >
-              <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
-              {label}
+              <StarterCover starter={starter} />
+              <span className="design-starter__label">
+                {label}
+                <span className="design-starter__check" aria-hidden="true">
+                  <Check size={13} />
+                </span>
+              </span>
             </button>
           );
         })}
       </div>
+      {selected && (
+        <div className="design-starter-selection">
+          <StarterCover starter={selected} />
+          <span>
+            <small>{t.selected}</small>
+            <strong>{selected[language].label}</strong>
+          </span>
+        </div>
+      )}
       <button className="hint-trigger" type="button" popoverTarget={helpId}>
         <CircleHelp size={16} aria-hidden="true" /> {t.help}
       </button>

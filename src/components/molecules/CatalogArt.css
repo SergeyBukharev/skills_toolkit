@@ -1,23 +1,72 @@
 .catalog-art {
+  --cover-tint: #dce1d5;
   position: relative;
   display: grid;
   place-items: center;
   inline-size: 100%;
-  block-size: 104px;
+  block-size: 5.85rem;
   overflow: hidden;
-  color: #252622;
-  background: white;
   isolation: isolate;
+  background:
+    radial-gradient(ellipse at 63% 0%, #ffffffbd, transparent 70%),
+    color-mix(in srgb, var(--cover-tint), #f4f1e5 16%);
+  color: #2f312e;
+}
+.catalog-art[data-kind="1"],
+.catalog-art[data-kind="5"] { --cover-tint: #e4ddd0; }
+.catalog-art[data-kind="2"],
+.catalog-art[data-kind="6"] { --cover-tint: #dddfd1; }
+.catalog-art[data-kind="3"],
+.catalog-art[data-kind="7"] { --cover-tint: #e4dfd6; }
+.catalog-art[data-kind="4"] { --cover-tint: #dae1df; }
+.catalog-art[data-kind="8"] { --cover-tint: #e6d8cc; }
+
+:root[data-theme="dark"] .catalog-art[data-kind] {
+  background:
+    radial-gradient(ellipse at 63% 0%, #ffffff22, transparent 75%),
+    color-mix(in srgb, var(--cover-tint), var(--canvas) 65%);
+  color: #f1ede2;
+}
+.catalog-art::before,
+.catalog-art::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.catalog-art::before {
+  inset: 0;
+  background: radial-gradient(circle, currentColor .55px, transparent .75px) 0 0 / 8px 8px;
+  opacity: .16;
+  mask-image: linear-gradient(90deg, black, #0002 38%, #0002 62%, black);
+}
+.catalog-art::after {
+  inset: 8px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  opacity: .12;
 }
 .catalog-art svg,
 .catalog-art canvas {
-  width: 150px;
-  height: 112px;
-}
-.catalog-art canvas {
   position: absolute;
   inset: 50% auto auto 50%;
+  inline-size: min(100%, 10.15rem);
+  aspect-ratio: 55 / 41;
   transform: translate(-50%, -50%);
-  mix-blend-mode: screen;
   pointer-events: none;
+}
+.catalog-art canvas { mix-blend-mode: screen; }
+.catalog-art__assembly { transform-origin: 50% 50%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-art__assembly {
+    transition: transform var(--motion-normal) var(--motion-out);
+  }
+  button:focus-visible > .catalog-art .catalog-art__assembly {
+    transform: translateY(-2px) scale(1.045);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover > .catalog-art .catalog-art__assembly {
+    transform: translateY(-2px) scale(1.045);
+  }
 }

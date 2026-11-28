@@ -17,14 +17,15 @@ import {
   Save,
   Braces,
   FileText,
-  LoaderCircle,
   ExternalLink,
 } from "lucide-react";
 import type { SkillPackage, Target } from "../../../shared/types.ts";
+import type { GenerationStage } from "../../../shared/generation-progress.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Badge } from "../atoms/Badge.tsx";
 import { Notice, Skeleton } from "../molecules/Feedback.tsx";
 import { VoiceControl } from "../molecules/VoiceControl.tsx";
+import { BuildProgress } from "../molecules/BuildProgress.tsx";
 import { downloadMarkdown, downloadPackage } from "../../lib/download.ts";
 import { englishResearchWarning } from "../../lib/generation-feedback.ts";
 import "./SkillEditor.css";
@@ -45,14 +46,14 @@ const copy = {
     copy: "Копировать текущий файл",
     copied: "Скопировано",
     copyError: "Не удалось скопировать файл. Выделите текст в редакторе и скопируйте вручную.",
-    zipSuccess: "ZIP готов к скачиванию.",
+    zipSuccess: "ZIP передан браузеру.",
+    markdownSuccess: "SKILL.md передан браузеру.",
+    markdownError: "Не удалось передать SKILL.md браузеру. Повторите попытку.",
     zipError: "Не удалось создать архив. Скачайте SKILL.md и повторите попытку.",
     views: "Вид документа",
     edit: "Редактор",
     preview: "Просмотр",
     code: "Исходник",
-    building: "Собираем скилл",
-    reading: "Читаем страницы. Это может занять до двух минут.",
     editor: "Редактор Markdown",
     markdownPreview: "Предпросмотр Markdown",
     loadingPreview: "Загружаем просмотр…",
@@ -83,14 +84,14 @@ const copy = {
     copy: "Copy current file",
     copied: "Copied",
     copyError: "Couldn’t copy the file. Select the text in the editor and copy it manually.",
-    zipSuccess: "ZIP is ready to download.",
+    zipSuccess: "ZIP handed off to your browser.",
+    markdownSuccess: "SKILL.md handed off to your browser.",
+    markdownError: "Couldn’t hand off SKILL.md. Try again.",
     zipError: "Couldn’t create the ZIP. Download SKILL.md and try again.",
     views: "Document view",
     edit: "Editor",
     preview: "Preview",
     code: "Source",
-    building: "Building your skill",
-    reading: "Reading the pages. This can take up to two minutes.",
     editor: "Markdown editor",
     markdownPreview: "Markdown preview",
     loadingPreview: "Loading preview…",
@@ -136,6 +137,8 @@ export function SkillEditor({
   onNotice,
   language = "ru",
   guideHref = "#guide",
+  generationStage = "reading",
+  generated = false,
 }: {
   pkg: SkillPackage;
   onEdit: (path: string, value: string) => void;
@@ -144,13 +147,17 @@ export function SkillEditor({
   onNotice: (text: string, tone?: "success" | "error") => void;
   language?: "ru" | "en";
   guideHref?: string;
+  generationStage?: GenerationStage;
+  generated?: boolean;
 }) {
   const t = copy[language];
   const [path, setPath] = useState("SKILL.md");
   const [view, setView] = useState<EditorView>("edit");
   const [animateTab, setAnimateTab] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<{ file: string } | null>(null);
-  const [downloading, setDownloading] = useState(false);
+  const [archiveProgress, setArchiveProgress] = useState<number | null>(null);
+  const [handedOff, setHandedOff] = useState<"zip" | "markdown" | null>(null);
+  const handoffTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [target, setTarget] = useState<Target>(pkg.target);
   const markdownField = useRef<HTMLTextAreaElement>(null);
   const editorId = useId();
@@ -165,6 +172,8 @@ export function SkillEditor({
     const timer = window.setTimeout(() => setCopyFeedback(null), 1800);
     return () => window.clearTimeout(timer);
   }, [copyFeedback]);
+
+  useEffect(() => () => clearTimeout(handoffTimer.current), []);
 
   function changeView(next: EditorView, animate: boolean) {
     setAnimateTab(animate);
@@ -203,22 +212,42 @@ export function SkillEditor({
       onNotice(t.copyError, "error");
     }
   }
-  async function zip() {
+  function handoff(format: "zip" | "markdown") {
+    clearTimeout(handoffTimer.current);
+    setHandedOff(format);
+    handoffTimer.current = setTimeout(() => setHandedOff(null), 1050);
+    onNotice(format === "zip" ? t.zipSuccess : t.markdownSuccess, "success");
+  }
+
+  function markdown() {
     try {
-      setDownloading(true);
-      await downloadPackage(pkg, target);
-      onNotice(t.zipSuccess, "success");
+      downloadMarkdown(pkg.files["SKILL.md"]);
+      handoff("markdown");
+    } catch {
+      onNotice(t.markdownError, "error");
+    }
+  }
+
+  async function zip() {
+    if (archiveProgress !== null) return;
+    try {
+      setHandedOff(null);
+      setArchiveProgress(0);
+      await downloadPackage(pkg, target, (percent) => {
+        setArchiveProgress(Math.min(100, Math.floor(percent)));
+      });
+      handoff("zip");
     } catch {
       onNotice(t.zipError, "error");
     } finally {
-      setDownloading(false);
+      setArchiveProgress(null);
     }
   }
   return (
     <section
       className="result-panel"
       aria-labelledby="result-heading"
-      aria-busy={busy}
+      data-generated={generated && !busy}
     >
       <div className="result-panel__heading">
         <div>
@@ -303,11 +332,7 @@ export function SkillEditor({
         aria-labelledby={`${editorId}-${view}`}
       >
         {busy ? (
-          <div className="editor-loading" role="status">
-            <LoaderCircle className="spin" size={30} aria-hidden="true" />
-            <strong>{t.building}</strong>
-            <p>{t.reading}</p>
-          </div>
+            <BuildProgress stage={generationStage} language={language} />
         ) : view === "edit" ? (
           <textarea
             ref={markdownField}
@@ -459,22 +484,23 @@ export function SkillEditor({
         </Button>
       </div>
       <div className="download-row">
-        <Button
-          onClick={() => downloadMarkdown(pkg.files["SKILL.md"])}
-          disabled={busy}
-        >
+          <Button onClick={markdown} disabled={busy} className="skill-download" data-transfer={handedOff === "markdown" ? "sent" : undefined}>
           <FileText size={16} aria-hidden="true" />
           <span>{t.downloadSkill}</span>
-          <Download size={15} aria-hidden="true" />
+            {handedOff === "markdown" ? <Check size={15} aria-hidden="true" /> : <Download size={15} aria-hidden="true" />}
         </Button>
-        <Button variant="dark" onClick={zip} disabled={busy || downloading}>
-          {downloading ? (
-            <LoaderCircle size={17} className="spin" aria-hidden="true" />
-          ) : (
-            <FolderArchive size={17} aria-hidden="true" />
+          <Button variant="dark" onClick={zip} disabled={busy} aria-disabled={archiveProgress !== null || undefined} aria-label={t.downloadZip} className="skill-download" data-transfer={handedOff === "zip" ? "sent" : undefined}>
+            {archiveProgress !== null && (
+              <span className="skill-download__progress" aria-hidden="true">
+                <span style={{ transform: `scaleX(${archiveProgress / 100})` }} />
+              </span>
+            )}
+            {handedOff === "zip" ? <Check size={17} aria-hidden="true" /> : <FolderArchive size={17} aria-hidden="true" />}
+            {archiveProgress === null ? t.downloadZip : t.downloading}
+        </Button>
+          {archiveProgress !== null && (
+            <progress className="skill-download__accessible-progress" aria-label={t.downloading} max={100} value={archiveProgress} />
           )}
-          {downloading ? t.downloading : t.downloadZip}
-        </Button>
       </div>
       <p className="export-note">
         <a href={guideHref}>{t.guide}</a>
