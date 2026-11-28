@@ -118,7 +118,7 @@ export function VoiceControl({
         <div aria-hidden="true">
           <strong>{status}</strong>
           {active && preview && (
-            <span className="voice-control__preview">{preview}</span>
+            <span className="voice-control__preview ym-hide-content">{preview}</span>
           )}
         </div>
         <button

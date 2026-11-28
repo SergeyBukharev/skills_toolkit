@@ -119,6 +119,12 @@ type ValidationIssue =
   | "sourceTextTooLong";
 type ValidationErrors = Partial<Record<ValidationField, ValidationIssue>>;
 
+function focusField(field: HTMLInputElement | HTMLTextAreaElement | null) {
+  if (!field) return;
+  field.focus({ preventScroll: true });
+  field.closest(".field")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 function validateField(
   name: ValidationField,
   field: HTMLInputElement | HTMLTextAreaElement,
@@ -231,7 +237,7 @@ export function SourceForm({
 
     if (firstInvalid) {
       flushSync(() => setValidationErrors(errors));
-      firstInvalid.focus();
+      focusField(firstInvalid);
       return;
     }
     setValidationErrors({});
@@ -261,7 +267,7 @@ export function SourceForm({
   return (
     <section className="source-panel" aria-labelledby="source-heading">
       <h2 id="source-heading">{t.heading}</h2>
-      <form noValidate onSubmit={submit}>
+      <form className="ym-disable-submit" noValidate onSubmit={submit}>
         <fieldset disabled={busy} className="form-fields">
           <div className="manual-source">
             <Segmented
@@ -281,6 +287,7 @@ export function SourceForm({
               >
                 {(id, descriptionId) => (
                   <textarea
+                    className="ym-disable-keys"
                     id={id}
                     name="manualText"
                     ref={pastedSource}
@@ -306,6 +313,7 @@ export function SourceForm({
                 <div className="input-icon">
                   <Globe size={17} aria-hidden="true" />
                   <input
+                    className="ym-disable-keys"
                     id={id}
                     name="url"
                     type="url"
@@ -337,6 +345,7 @@ export function SourceForm({
           >
             {(id, hintId) => (
               <input
+                className="ym-disable-keys"
                 id={id}
                 aria-describedby={hintId}
                 name="topic"
@@ -351,6 +360,7 @@ export function SourceForm({
           <Field label={t.focus}>
             {(id) => (
               <textarea
+                className="ym-disable-keys"
                 id={id}
                 name="focus"
                 data-dictation="default"
@@ -396,6 +406,7 @@ export function SourceForm({
               <Field label={t.task} error={fieldError("subagentTask")}>
                 {(id, descriptionId) => (
                   <textarea
+                    className="ym-disable-keys"
                     id={id}
                     name="subagentTask"
                     aria-invalid={Boolean(validationErrors.subagentTask) || undefined}
@@ -457,11 +468,11 @@ export function SourceForm({
         </fieldset>
         {error && (
           <Notice tone="error" role="alert" className="source-panel__error">
-            <p>{language === "en" ? englishGenerationError(error) : error}</p>
+            <p className="ym-hide-content">{language === "en" ? englishGenerationError(error) : error}</p>
             {sourceMode === "url" && (
               <Button type="button" onClick={() => {
                 flushSync(() => chooseSource("text"));
-                pastedSource.current?.focus();
+                focusField(pastedSource.current);
               }}>
                 {t.useText}
               </Button>

@@ -1,4 +1,5 @@
 import { Trash2, FileText, ChevronRight } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { SkillPackage } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
 import { DeviceSkills } from "./DeviceSkills.tsx";
@@ -24,11 +25,26 @@ export function Library({
   localFeatures: boolean;
 }) {
   const en = language === "en";
+  const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [keyboardRemoval, setKeyboardRemoval] = useState<{ id: string; index: number }>();
+
+  useLayoutEffect(() => {
+    if (!keyboardRemoval) return;
+    setKeyboardRemoval(undefined);
+    if (items.some(({ id }) => id === keyboardRemoval.id)) return;
+
+    const nextIndex = Math.min(keyboardRemoval.index, items.length - 1);
+    const nextRow = list.current?.children.item(nextIndex);
+    const nextFocus = nextRow?.querySelector<HTMLButtonElement>(".library-item__open") ?? heading.current;
+    nextFocus?.focus();
+  }, [items, keyboardRemoval]);
+
   return (
     <section className="library">
       <div className="section-title">
         <div>
-          <h1>{en ? "Saved skills" : "Сохранённые скиллы"}</h1>
+          <h1 ref={heading} tabIndex={-1}>{en ? "Saved skills" : "Сохранённые скиллы"}</h1>
           <p className="muted">{en
             ? "Skills are stored in this browser."
             : "Скиллы хранятся в этом браузере."}</p>
@@ -43,9 +59,9 @@ export function Library({
           <p>{en ? "To keep a skill here, choose Save in the editor." : "Чтобы добавить скилл сюда, нажмите «Сохранить» в редакторе."}</p>
         </div>
       ) : (
-        <div className="library-list">
-          {items.map((pkg) => (
-            <article key={pkg.id} className="library-item">
+        <div className="library-list" ref={list}>
+          {items.map((pkg, index) => (
+            <article key={pkg.id} className="library-item ym-hide-content">
               <button
                 type="button"
                 className="library-item__open"
@@ -66,7 +82,10 @@ export function Library({
                 type="button"
                 className="icon-button"
                 aria-label={`${en ? "Delete" : "Удалить"} ${pkg.title}`}
-                onClick={() => onDelete(pkg.id)}
+                onClick={(event) => {
+                  if (event.detail === 0) setKeyboardRemoval({ id: pkg.id, index });
+                  onDelete(pkg.id);
+                }}
               >
                 <Trash2 size={17} />
               </button>

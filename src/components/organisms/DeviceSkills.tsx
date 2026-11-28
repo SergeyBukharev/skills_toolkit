@@ -107,6 +107,7 @@ export function DeviceSkills({ language = "ru", localFeatures }: { language?: La
                 <div className="input-icon">
                   <Search size={16} aria-hidden="true" />
                   <input
+                    className="ym-disable-keys"
                     id={id}
                     type="search"
                     value={query}
@@ -132,7 +133,7 @@ export function DeviceSkills({ language = "ru", localFeatures }: { language?: La
               </label>
             )}
             {matches.length ? (
-              <ul className="device-skills__list">
+              <ul className="device-skills__list ym-hide-content">
                 {matches.slice(0, visible).map((skill) => (
                   <li key={skill.path}>
                     <strong>{skill.name}</strong>

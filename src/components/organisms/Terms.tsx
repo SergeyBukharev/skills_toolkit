@@ -21,6 +21,10 @@ const copy = {
         text: "Сверяйте черновик с источниками, проверяйте ссылки и разрешения перед запуском агента. Скачивайте копии важных скиллов. Очистка данных сайта в браузере удаляет сохранённую библиотеку.",
       },
       {
+        title: "Аналитика сайта",
+        text: "Публичный сайт использует Яндекс Метрику и Вебвизор для статистики посещений и изучения взаимодействий с интерфейсом. Запись содержимого полей, черновиков и сохранённых скиллов отключена в Вебвизоре. Метрика может использовать файлы cookie.",
+      },
+      {
         title: "Расширение Chromium",
         text: "Расширение читает адрес и видимый текст текущей вкладки после команды «Анализировать страницу». Оно обрабатывает данные на устройстве и создаёт файл только по запросу. Проверяйте материалы перед экспортом.",
       },
@@ -46,6 +50,10 @@ const copy = {
       {
         title: "Using the results",
         text: "Review drafts against their sources and check links and permissions before running an agent. Download copies of skills you want to keep. Clearing this site’s data in your browser removes the saved library.",
+      },
+      {
+        title: "Website analytics",
+        text: "The public site uses Yandex Metrica and Session Replay to count visits and understand how visitors use the interface. Session Replay is configured to mask input contents, drafts, and saved skills. Yandex Metrica may use cookies.",
       },
       {
         title: "Chromium extension",

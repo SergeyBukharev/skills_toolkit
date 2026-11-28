@@ -330,7 +330,7 @@ export function SkillEditor({
         </div>
       </div>
       <div
-        className={`editor editor--${busy ? "loading" : view}`}
+        className={`editor editor--${busy ? "loading" : view}${busy ? "" : " ym-hide-content"}`}
         key={selected}
         id={panelId}
         role="tabpanel"
@@ -340,6 +340,7 @@ export function SkillEditor({
             <BuildProgress stage={generationStage} language={language} />
         ) : view === "edit" ? (
           <textarea
+            className="ym-disable-keys"
             ref={markdownField}
             aria-label={t.editor}
             data-dictation
@@ -384,7 +385,7 @@ export function SkillEditor({
                         {children}
                       </a>
                     ) : (
-                      <a href={href} target="_blank" rel="noreferrer">
+                      <a href={href} target="_blank" rel="noreferrer" className="ym-disable-tracklink">
                         {children}
                       </a>
                     );
@@ -434,7 +435,7 @@ export function SkillEditor({
           <Braces size={14} aria-hidden="true" />
           {t.filesCount} · {fileOptions.length}
         </span>
-        <span title={pkg.sourceNote || undefined}>
+        <span className={pkg.sourceNote ? "ym-hide-content" : undefined} title={pkg.sourceNote || undefined}>
           {pkg.sourceNote || `${t.characters} · ${new Intl.NumberFormat(language).format(text.length)}`}
         </span>
       </div>
@@ -442,7 +443,7 @@ export function SkillEditor({
         <details className="result-warnings">
           <summary>{t.warnings} ({pkg.warnings.length})</summary>
           <Notice tone="warning">
-            <ul>
+            <ul className="ym-hide-content">
               {pkg.warnings.map((w, i) => (
                 <li key={i}>{language === "en" ? englishResearchWarning(w) : w}</li>
               ))}
@@ -453,11 +454,11 @@ export function SkillEditor({
       {pkg.pages.length > 0 && (
         <details className="source-list">
           <summary>{t.sourcesCount} ({pkg.pages.length})</summary>
-          <ul>
+          <ul className="ym-hide-content">
             {pkg.pages.map((page) => (
               <li key={page.url || page.title}>
                 {page.url ? (
-                  <a href={page.url} target="_blank" rel="noreferrer">
+                  <a href={page.url} target="_blank" rel="noreferrer" className="ym-disable-tracklink">
                     {page.title}
                     <ExternalLink size={13} aria-hidden="true" />
                   </a>

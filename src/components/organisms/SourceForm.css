@@ -1,6 +1,9 @@
+.source-panel .field {
+  scroll-margin-block-start: calc(var(--site-header-height, 0px) + 0.75rem);
+}
+
 .source-panel .field :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--tone-error);
-  scroll-margin-block-start: calc(var(--site-header-height, 0px) + 0.75rem);
 }
 
 .source-panel .field :is(input, textarea)[aria-invalid="true"]:focus {

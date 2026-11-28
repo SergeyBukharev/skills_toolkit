@@ -163,7 +163,7 @@ export function InventoryImport({ selected, language, onImport, onRemove }: {
 
   return (
     <section className="inventory-import" aria-labelledby={title}>
-      <input ref={input} type="file" accept=".json,application/json" hidden onChange={(event) => {
+      <input ref={input} className="ym-disable-keys" type="file" accept=".json,application/json" hidden onChange={(event) => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = "";
         if (files.length) void start(files);
@@ -208,7 +208,7 @@ export function InventoryImport({ selected, language, onImport, onRemove }: {
       {state.phase === "reading" && (
         <div className="inventory-import__row">
           <LoaderCircle className="inventory-import__spinner" size={18} aria-hidden="true" />
-          <span className="inventory-import__filename">{labels.reading} · {state.name}</span>
+          <span className="inventory-import__filename ym-hide-content">{labels.reading} · {state.name}</span>
           <Button type="button" variant="ghost" onClick={() => endImport("cancelled")}>{labels.cancel}</Button>
         </div>
       )}
@@ -216,7 +216,7 @@ export function InventoryImport({ selected, language, onImport, onRemove }: {
         <div className="inventory-import__row">
           <FileJson size={19} aria-hidden="true" />
           <div className="inventory-import__file">
-            <strong className="inventory-import__filename" title={selected.name}>{selected.name}</strong>
+            <strong className="inventory-import__filename ym-hide-content" title={selected.name}>{selected.name}</strong>
             <span><CircleCheck size={13} aria-hidden="true" />{labels.count(selected.inventory.skills.length)}</span>
           </div>
           <Button

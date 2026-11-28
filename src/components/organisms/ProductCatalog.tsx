@@ -284,8 +284,8 @@ export function ProductCatalog({
       </section>
       {!available && (
         <Notice tone="info">
-          {en ? "The templates are available in your locally installed Toolkit. " : "Шаблоны доступны в Toolkit, установленном на вашем компьютере. "}
-          <a href="http://localhost:4310/#templates">{en ? "Open your local Toolkit" : "Откройте локальный Toolkit"}</a>.
+          {en ? "The full template catalog is available in the local desktop installation. " : "Полный каталог шаблонов доступен в локальной версии для компьютера. "}
+          <a href="https://github.com/SergeyBukharev/skills_toolkit#запуск-с-rust">{en ? "Local setup instructions" : "Инструкция по запуску"}</a>.
         </Notice>
       )}
       {available && !catalog && !loadError && <PageSkeleton label={en ? "Loading templates" : "Загрузка шаблонов"} />}
@@ -307,6 +307,7 @@ export function ProductCatalog({
                 <div className="input-icon">
                   <Search size={16} aria-hidden="true" />
                   <input
+                    className="ym-disable-keys"
                     id={id}
                     type="search"
                     value={query}
