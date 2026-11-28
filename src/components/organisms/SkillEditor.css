@@ -70,7 +70,7 @@
 
 .editor-more__panel {
   position: absolute;
-  z-index: 3;
+  z-index: 30;
   inset-block-start: calc(100% + 4px);
   inset-inline-end: 0;
   display: grid;

@@ -52,6 +52,7 @@
   .notice__close:hover { background: var(--control); color: var(--ink); }
 }
 [data-sonner-toaster].toolkit-toaster {
+  z-index: 20;
   --normal-bg: var(--surface-float);
   --normal-text: var(--ink);
   --normal-border: var(--line);

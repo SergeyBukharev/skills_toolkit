@@ -91,10 +91,12 @@ jobs:
           curl -fsS --max-time 5 "$origin/guide/" >"$scratch/guide"
           grep -Fq '<h1' "$scratch/home"
           grep -Fq '<h1' "$scratch/guide"
-          asset=$(sed -nE 's/.*src="(\/assets\/[^"]+\.js)".*/\1/p' "$scratch/home")
-          test -n "$asset"
-          curl -fsS --max-time 5 -D "$scratch/asset.headers" -o /dev/null "$origin$asset"
-          grep -i 'cache-control:.*immutable' "$scratch/asset.headers"
+          mapfile -t assets < <(sed -nE 's/.*<script[^>]*src="(\/assets\/[^"]+\.js)".*/\1/p' "$scratch/home")
+          test "${#assets[@]}" -gt 0
+          for asset in "${assets[@]}"; do
+            curl -fsS --max-time 5 -D "$scratch/asset.headers" -o /dev/null "$origin$asset"
+            grep -i 'cache-control:.*immutable' "$scratch/asset.headers"
+          done
 
           expect_status() {
             expected=$1
