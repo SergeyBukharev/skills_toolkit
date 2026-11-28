@@ -89,20 +89,9 @@ select[data-gamepad-select] {
 .site-setting svg[aria-hidden="true"][data-show="false"] { transform: rotate(-22deg) scale(0.88); opacity: 0; }
 .site-header__controls .library-meter { margin-inline-start: 0; }
 @media (hover: hover) { .site-setting:hover { background: var(--control); } }
-@media (max-width: 740px) {
-  .site-header { flex-wrap: wrap; }
-  .site-header nav { order: 2; width: 100%; justify-content: space-between; margin: 0; gap: 0.4rem; }
-}
 @media (max-width: 365px) {
-  .site-header { padding-inline: 14px; }
   .site-header__controls { gap: 0; }
   .site-header__controls .library-meter { padding-inline: 0.35rem; }
-}
-@media (max-width: 345px) {
-  .site-header nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .button {
   transition: background-color var(--motion-fast), border-color var(--motion-fast),

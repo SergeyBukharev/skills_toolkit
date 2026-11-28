@@ -22,6 +22,15 @@
   color: var(--muted);
   font: 0.73rem/1.5 var(--mono);
 }
+.toolkit-terms__privacy {
+  display: block;
+  inline-size: fit-content;
+  min-block-size: 44px;
+  padding-block: 0.75rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  text-underline-offset: 0.2em;
+}
 
 .toolkit-terms__sections {
   margin-block-start: 22px;
@@ -320,7 +329,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-width: 1100px) and (orientation: portrait) and (hover: none) and (pointer: coarse) {
   .toolkit-terms {
     grid-template-columns: minmax(0, 1fr);
     gap: 19px;

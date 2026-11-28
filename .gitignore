@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-pages/
+dist-extension/
+dist-extension-store/
 .env
 .superpowers/
 /.local/

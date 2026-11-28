@@ -28,9 +28,11 @@ jobs:
         id: pages
       - run: npm ci
       - run: npm test
+      - run: npm run package:extension
       - run: npm run build -- --mode pages
         env:
           PAGES_URL: ${{ steps.pages.outputs.base_url }}
+      - run: cp dist-extension-store/skills-toolkit-extension.zip dist-pages/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist-pages

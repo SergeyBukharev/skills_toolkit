@@ -2,6 +2,19 @@
 
 Мобильный конструктор Markdown-скиллов по материалам сайта. Интерфейс собран на React и Vite. В серверной конфигурации HTTP обслуживает Rust, а сборку скиллов выполняет отдельный TypeScript-процесс. Для локальной работы регистрация и платный API не обязательны.
 
+## Chromium extension
+
+Расширение анализирует текущую HTTP(S) вкладку по команде пользователя. В его окне можно выбрать шаблон, проверить извлечённый текст и скачать Markdown или ZIP для своего агента. Сборка выполняется на устройстве.
+
+```powershell
+npm ci
+npm run build:extension
+```
+
+Откройте `chrome://extensions`, включите режим разработчика и выберите «Загрузить распакованное расширение». Укажите папку `dist-extension`. На вкладке с сайтом откройте Skills Toolkit и нажмите «Анализировать страницу».
+
+`npm run package:extension` собирает ZIP для загрузки в Chrome Web Store. Готовый архив также доступен на [сайте Skills Toolkit](https://sergeybukharev.github.io/skills_toolkit/skills-toolkit-extension.zip). Сопроводительные материалы находятся в [папке Chrome Web Store](docs/chrome-web-store/). [Политика конфиденциальности расширения](https://sergeybukharev.github.io/skills_toolkit/extension-privacy.html).
+
 ## Разработка
 
 Требуется Node.js 22.12+ (проверено на 24.15).

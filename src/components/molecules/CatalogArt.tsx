@@ -4,32 +4,27 @@ import { playCardCue } from "./CardCue.tsx";
 import { coverArtwork } from "./cover-artwork.ts";
 import "./CatalogArt.css";
 
-const powerEasing: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const passes = new WeakMap<HTMLElement, number>();
 
-export function playCover(container: HTMLElement) {
+export function playCover(container: HTMLElement, mode: "card" | "preview" = "card") {
   playCardCue(container);
   if (
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
     typeof Element.prototype.animate !== "function"
   ) return;
 
-  const phosphor = container.querySelector<SVGSVGElement>(".catalog-art__phosphor");
-  const sweep = container.querySelector<HTMLElement>(".catalog-art__sweep");
-  if (!phosphor || !sweep) return;
-
-  animate(
-    phosphor,
-    {
-      transform: ["scale(1)", "scale(0.9, 1.06)", "scale(1.09, 0.98)", "scale(1)"],
-      opacity: [1, 0.68, 1, 1],
-    },
-    { duration: 0.4, ease: powerEasing },
-  );
+  const cover = container.querySelector<HTMLElement>(".catalog-art");
+  const sweep = cover?.querySelector<HTMLElement>(".catalog-art__sweep");
+  const start = performance.now();
+  if (!cover || !sweep || start < (passes.get(cover) ?? 0)) return;
+  const duration = mode === "preview" ? 1.24 : 1.08;
+  passes.set(cover, start + duration * 1000);
   animate(
     sweep,
-    { transform: ["translateY(-105%)", "translateY(105%)"], opacity: [0, 0.45, 0] },
-    { duration: 0.52, ease: "easeOut" },
+    { transform: ["translateY(-66%)", "translateY(-37%)", "translateY(34%)", "translateY(66%)"], opacity: [0, 0.69, 0.56, 0] },
+    { duration, ease: "linear", times: [0, 0.22, 0.76, 1] },
   );
+  void import("./crt-wave.ts").then(({ playCrtWave }) => playCrtWave(cover, start, duration * 1000)).catch(() => {});
 }
 
 export function playCoverOnPointer(event: PointerEvent<HTMLButtonElement>) {
@@ -73,8 +68,8 @@ export function CatalogArt({
       >
         <g transform={`rotate(${angle} 32 28)`}>
           <g className="catalog-art__echo"><path d={mark} /><path d={detail} /></g>
-          <path className="catalog-art__mark" d={mark} />
-          <path className="catalog-art__detail" d={detail} />
+          <path className="catalog-art__mark" d={mark} pathLength="1" />
+          <path className="catalog-art__detail" d={detail} pathLength="1" />
         </g>
       </svg>
     </span>

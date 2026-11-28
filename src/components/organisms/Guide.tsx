@@ -8,6 +8,10 @@ const catalogLink = "#templates";
 const copy = {
   ru: {
     title: "Как установить скилл",
+    extensionTitle: "Скилл из текущей вкладки",
+    extensionInstall: "На компьютере скачайте и распакуйте ZIP. Откройте chrome://extensions, включите режим разработчика и загрузите распакованную папку.",
+    extensionUse: "На вкладке с сайтом откройте Skills Toolkit и нажмите «Анализировать страницу». Выберите шаблон и формат агента, проверьте исходный текст и скачайте SKILL.md или ZIP.",
+    extensionBuild: "Скачать ZIP для Chromium",
     create: "Открыть конструктор",
     templates: "Выбрать шаблон",
     skillLabel: "Скилл",
@@ -121,6 +125,10 @@ const copy = {
   },
   en: {
     title: "How to install a skill",
+    extensionTitle: "Create a skill from the current tab",
+    extensionInstall: "On desktop, download and extract the ZIP. Open chrome://extensions, enable developer mode, and load the extracted folder.",
+    extensionUse: "Open Skills Toolkit on a website tab and choose Analyze page. Pick a template and agent format, review the captured text, then download SKILL.md or the ZIP.",
+    extensionBuild: "Download the Chromium ZIP",
     create: "Open the builder",
     templates: "Choose a template",
     skillLabel: "Skill",
@@ -280,6 +288,15 @@ export function Guide({
           </div>
         </dl>
       </header>
+
+      <section className="install-guide__extension" aria-labelledby="install-extension">
+        <h2 id="install-extension">{text.extensionTitle}</h2>
+        <p>{text.extensionInstall}</p>
+        <p>{text.extensionUse}</p>
+        <a href="https://sergeybukharev.github.io/skills_toolkit/skills-toolkit-extension.zip">
+          {text.extensionBuild}<ArrowUpRight size={15} aria-hidden="true" />
+        </a>
+      </section>
 
       <section aria-labelledby="first-task">
         <h2 id="first-task">{text.firstTask}</h2>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skills Toolkit</title>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand"><img id="mark" width="26" height="26" alt="">Skills Toolkit</div>
+    <div class="preferences">
+      <select id="theme" data-label="appearance">
+        <option value="system" data-copy="system">System</option>
+        <option value="light" data-copy="light">Light</option>
+        <option value="dark" data-copy="dark">Dark</option>
+      </select>
+      <button id="language" type="button" class="language">RU</button>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1 data-copy="title">Skill from this tab</h1>
+      <p data-copy="intro">Turn the page into instructions for your agent.</p>
+    </div>
+
+    <form id="builder" novalidate>
+      <section class="source" aria-labelledby="source-heading">
+        <h2 id="source-heading" data-copy="source">Source</h2>
+        <button id="analyze" class="button read-tab" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="15" x="3" y="4" rx="2"/><path d="M3 8h18M8 13h8m-8 3h5"/></svg>
+          <span id="analyze-label" data-copy="analyze">Analyze page</span>
+        </button>
+        <p class="source-note" data-copy="local">Tab text is processed on this device.</p>
+        <div id="capture-summary" class="capture-summary" hidden>
+          <strong id="captured-title"></strong>
+          <span id="captured-address" class="source-address"></span>
+          <label class="checkbox"><input id="include-source" type="checkbox" checked><span data-copy="includeSource">Include page address</span></label>
+        </div>
+        <details id="source-details" class="source-details">
+          <summary data-copy="editSource">Review or paste source text</summary>
+          <textarea id="source-text" rows="5" maxlength="25000" data-label="sourceText" data-placeholder="sourcePlaceholder"></textarea>
+        </details>
+      </section>
+
+      <fieldset class="presets" id="presets">
+        <legend data-copy="presets">Start from a template</legend>
+        <div class="preset-grid">
+          <button type="button" data-preset="research" aria-pressed="false" data-copy="research">Research</button>
+          <button type="button" data-preset="review" aria-pressed="false" data-copy="review">UX review</button>
+          <button type="button" data-preset="manual" aria-pressed="false" data-copy="manual">How-to</button>
+        </div>
+      </fieldset>
+
+      <div class="field-row">
+        <label><span data-copy="skillName">Skill name <small>(optional)</small></span><input id="skill-name" maxlength="120" data-placeholder="skillPlaceholder" autocomplete="off"></label>
+        <label><span data-copy="agent">Agent</span><select id="target">
+          <option value="codex">Codex</option>
+          <option value="claude">Claude Code</option>
+          <option value="generic" data-copy="generic">Universal</option>
+        </select></label>
+      </div>
+      <label class="task"><span data-copy="task">What should the agent do?</span>
+        <textarea id="focus" rows="2" maxlength="1500" data-placeholder="taskPlaceholder"></textarea>
+      </label>
+      <button id="generate" type="submit" class="button primary" data-copy="generate">Create skill</button>
+    </form>
+
+    <section id="result" class="result" aria-labelledby="result-heading" hidden>
+      <div class="result-heading"><h2 id="result-heading" tabindex="-1" data-copy="result">Your skill</h2><span class="file-label">SKILL.md</span></div>
+      <textarea id="preview" rows="6" data-label="preview" readonly spellcheck="false"></textarea>
+      <div class="downloads">
+        <button id="markdown" type="button" class="button" data-copy="downloadMarkdown">Download Markdown</button>
+        <button id="archive" type="button" class="button" data-copy="downloadZip">Download ZIP</button>
+      </div>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+<footer><a href="https://sergeybukharev.github.io/skills_toolkit/extension-privacy.html" target="_blank" rel="noreferrer" data-copy="privacy">Privacy</a></footer>
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>

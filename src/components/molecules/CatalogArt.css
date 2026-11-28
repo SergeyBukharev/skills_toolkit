@@ -1,4 +1,6 @@
 .catalog-art {
+  --crt-ember: color-mix(in oklab, var(--accent) 57%, #f4bc9f);
+  --crt-rim: color-mix(in srgb, #b7422c 54%, #36201a);
   position: relative;
   display: grid;
   place-items: center;
@@ -8,22 +10,23 @@
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
-  border: 1px solid #111312;
+  border: 1px solid var(--crt-rim);
   border-radius: 0.62rem;
   background:
-    radial-gradient(ellipse 85% 74% at 49% -12%, #9b94752b, transparent 80%),
-    radial-gradient(ellipse 74% 92% at 49% 52%, #33515c27, transparent 72%),
-    linear-gradient(165deg, #1c1d1b, #121311 46%, #0a0b0a 79%, #070808);
+    radial-gradient(ellipse 96% 79% at 48% -22%, #f4bc9f36, transparent 79%),
+    radial-gradient(ellipse 86% 100% at 51% 47%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 77%),
+    linear-gradient(158deg, #49281f, #321e18 45%, #261612 76%, #211311);
   box-shadow:
-    inset 0 0 0 1px #b2b3a231,
-    inset 0 0 0 3px #07080940,
+    inset 0 0 0 1px #f4bc9f27,
+    inset 0 0 0 3px #170d0b4f,
     0 0 0 1px #0001;
-  color: #83d7ff;
+  color: var(--crt-ember);
 }
 
 .catalog-art::before,
 .catalog-art::after,
-.catalog-art__sweep {
+.catalog-art__sweep,
+.catalog-art__wave {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -32,49 +35,86 @@
 
 .catalog-art::before {
   content: "";
-  background: radial-gradient(ellipse 74% 88% at center, transparent 44%, #0008);
-  box-shadow: inset 0 1px #fff2;
+  background: radial-gradient(ellipse 78% 92% at center, transparent 43%, #13080779);
+  box-shadow: inset 0 1px #f4bc9f36;
 }
 
 .catalog-art::after {
   content: "";
   z-index: 2;
-  background: repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(0deg, #160a083e 0 1px, transparent 1px 3px);
 }
 
 .catalog-art__sweep {
   z-index: 1;
   opacity: 0;
-  background: linear-gradient(transparent 39%, #71d2ff3b 49%, #97ddff30 50%, transparent 61%);
+  background:
+    radial-gradient(ellipse 82% 16% at 50% 50%, #f4bc9f25, transparent 92%),
+    linear-gradient(transparent 31%, #e9562516 42%, #ffc6a024 49%, #f4bc9f17 53%, transparent 71%);
+}
+
+.catalog-art__wave {
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .catalog-art__phosphor {
   position: relative;
   display: block;
-  inline-size: clamp(2rem, 24cqi, 4.4rem);
+  inline-size: clamp(2.45rem, 29cqi, 5.65rem);
   max-inline-size: 70%;
   height: auto;
   overflow: visible;
-  transform-origin: center;
-  filter: drop-shadow(0 0 2px #37b9fa71);
+  filter: drop-shadow(0 0 3px #f07949a6);
 }
 
-.catalog-art__mark { stroke-width: 1.48; }
-.catalog-art__detail { stroke-width: 1.31; color: #d0f5ff; }
+.catalog-art__mark { stroke-width: 2.2; }
+.catalog-art__detail { stroke-width: 1.9; color: #ffd6b8; }
 .catalog-art__echo {
-  transform: translate(-0.65px, 0.6px);
-  stroke-width: 2.3;
-  color: #276ce0;
-  opacity: 0.47;
+  transform: translate(-0.5px, 0.6px);
+  stroke-width: 2.9;
+  color: #b7422c;
+  opacity: 0.48;
 }
 
-.catalog-art--compact .catalog-art__phosphor { inline-size: clamp(1.65rem, 38cqi, 2.15rem); }
-.catalog-art--large .catalog-art__phosphor { inline-size: clamp(2.45rem, 33cqi, 5.25rem); }
+.catalog-art--compact .catalog-art__phosphor { inline-size: clamp(1.8rem, 44cqi, 2.75rem); }
+.catalog-art--large .catalog-art__phosphor { inline-size: clamp(3rem, 36cqi, 7.2rem); }
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] .catalog-art--large :is(.catalog-art__mark, .catalog-art__detail) {
+    stroke-dasharray: 1 1;
+    animation: crt-outline 720ms cubic-bezier(0.28, 0.62, 0.32, 1) both;
+  }
+
+  dialog[open] .catalog-art--large .catalog-art__detail {
+    animation-duration: 580ms;
+    animation-delay: 115ms;
+  }
+
+  dialog[open] .catalog-art--large .catalog-art__echo {
+    animation: crt-echo 360ms 400ms ease-out both;
+  }
+}
+
+@keyframes crt-outline {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  13% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes crt-echo { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-art__sweep,
+  .catalog-art__wave { display: none; }
+}
 
 @media (forced-colors: active) {
   .catalog-art::before,
   .catalog-art::after,
   .catalog-art__echo,
-  .catalog-art__sweep { display: none; }
+  .catalog-art__sweep,
+  .catalog-art__wave { display: none; }
   .catalog-art__phosphor { filter: none; }
 }

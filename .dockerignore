@@ -8,6 +8,8 @@ docs
 node_modules
 dist
 dist-pages
+dist-extension
+dist-extension-store
 target
 rust/target
 *.log

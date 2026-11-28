@@ -19,7 +19,6 @@ import "./ProductCatalog.css";
 type Catalog = Awaited<ReturnType<typeof loadProductCatalog>>;
 type EntryPlacement = {
   entry: CatalogEntry;
-  ancestors: string[];
   kind: number;
 };
 type TemplatePreview = {
@@ -42,41 +41,29 @@ const sectionCopy: Record<Language, [string, string]>[] = [
 ];
 const normalize = (value: string) =>
   value.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
-const methodPlural = new Intl.PluralRules("ru");
-const methodWords: Partial<Record<Intl.LDMLPluralRule, string>> = {
-  one: "метод",
-  few: "метода",
-};
-
-function methodCount(count: number, language: Language) {
-  return language === "en"
-    ? `${count} ${count === 1 ? "method" : "methods"}`
-    : `${count} ${methodWords[methodPlural.select(count)] ?? "методов"}`;
-}
 
 function place(
   branch: CatalogBranch,
   entries: Map<number, CatalogEntry>,
   kind: number,
-  ancestors: string[] = [],
 ): EntryPlacement[] {
   const entry = branch.id === undefined ? undefined : entries.get(branch.id);
   return [
-    ...(entry ? [{ entry, ancestors, kind }] : []),
-    ...branch.children.flatMap((child) =>
-      place(child, entries, kind, [...ancestors, branch.title]),
-    ),
+    ...(entry ? [{ entry, kind }] : []),
+    ...branch.children.flatMap((child) => place(child, entries, kind)),
   ];
 }
 
 export function ProductCatalog({
   onOpen,
   onGetMega,
+  tourHref,
   language = "ru",
   available = !isStaticSite,
 }: {
   onOpen: (skill: SkillPackage) => void;
   onGetMega: () => void;
+  tourHref: string;
   language?: Language;
   available?: boolean;
 }) {
@@ -122,8 +109,7 @@ export function ProductCatalog({
     const dialog = previewDialog.current;
     if (preview && dialog && !dialog.open) {
       dialog.showModal();
-      dialog.querySelector<HTMLButtonElement>(".catalog-preview__action")?.focus();
-      playCover(dialog);
+      playCover(dialog, "preview");
     }
   }, [preview]);
 
@@ -136,7 +122,6 @@ export function ProductCatalog({
   const sectionTitle = sectionIndex === null
     ? undefined
     : (sectionCopy[sectionIndex]?.[language][0] ?? section?.title);
-  const navSkill = entries.get(1);
   const search = normalize(query);
   const selectedBranches =
     section?.tree
@@ -153,7 +138,7 @@ export function ProductCatalog({
       );
       const labels = sections.map((index) => sectionCopy[index]?.[language].join(" ")).join(" ");
       const text = normalize(`${entry.title} ${entry.description} ${entry.categories.join(" ")} ${labels}`);
-      return text.includes(search) ? [{ entry, ancestors: [], kind: sections[0] ?? 0 }] : [];
+      return text.includes(search) ? [{ entry, kind: sections[0] ?? 0 }] : [];
     });
   }, [catalog, language, search]);
 
@@ -232,7 +217,7 @@ export function ProductCatalog({
   function cards(placements: EntryPlacement[]) {
     return (
       <ul className="product-catalog__grid" aria-label={en ? "Methods" : "Методы"}>
-        {placements.map(({ entry, ancestors, kind }, index) => (
+        {placements.map(({ entry, kind }, index) => (
           <li key={`${entry.slug}:${index}`}>
             <button
               type="button"
@@ -247,15 +232,7 @@ export function ProductCatalog({
               aria-current={selectedSlug === entry.slug ? "true" : undefined}
             >
               <CatalogArt kind={kind} title={entry.title} slug={entry.slug} />
-              <span className="catalog-method__content">
-                {ancestors.length > 1 && (
-                  <small className="catalog-method__path" lang="ru">
-                    {ancestors.slice(-2).join(" / ")}
-                  </small>
-                )}
-                <strong lang="ru">{entry.title}</strong>
-                <small className="catalog-method__description" lang="ru">{entry.description}</small>
-              </span>
+              <strong lang="ru">{entry.title}</strong>
               <CardCue className="catalog-method__arrow" size={17} />
             </button>
           </li>
@@ -275,23 +252,29 @@ export function ProductCatalog({
               : "Найдите метод для своей задачи, настройте инструкции для агента и скачайте SKILL.md."}
           </p>
         </div>
-        {available && catalog && (
-          <Button
-            type="button"
-            onClick={exportSkills}
-            disabled={exporting}
-          >
-            <Download size={16} aria-hidden="true" />{" "}
-            {exporting ? (en ? "Preparing ZIP…" : "Готовим архив…") : (en ? "Download all templates" : "Скачать все шаблоны")}
-          </Button>
-        )}
+        <div className="product-catalog__heading-actions">
+          <a className="product-catalog__tour" href={tourHref}>
+            {en ? "Product tour" : "Экскурсия по сервису"}
+            <ArrowRight size={15} aria-hidden="true" />
+          </a>
+          {available && catalog && (
+            <Button
+              type="button"
+              onClick={exportSkills}
+              disabled={exporting}
+            >
+              <Download size={16} aria-hidden="true" />{" "}
+              {exporting ? (en ? "Preparing ZIP…" : "Готовим архив…") : (en ? "Download all templates" : "Скачать все шаблоны")}
+            </Button>
+          )}
+        </div>
       </header>
       <section className="product-catalog__mega" aria-labelledby="catalog-collection">
         <div className="product-catalog__collection">
-          <CatalogArt kind={8} title="Lean Agile Mindset" compact />
+          <CatalogArt kind={8} title="UltraMegaSkill.md" compact />
           <div>
-            <h2 id="catalog-collection">Lean Agile Mindset</h2>
-            <p>{en ? "Every method in one Markdown file." : "Все методы в одном Markdown-файле."}</p>
+            <h2 id="catalog-collection">UltraMegaSkill.md</h2>
+            <p>{en ? "Lean Agile Mindset methods in one file." : "Методы Lean Agile Mindset в одном файле."}</p>
           </div>
         </div>
         <Button type="button" variant="primary" aria-haspopup="dialog" onClick={onGetMega}>
@@ -350,8 +333,7 @@ export function ProductCatalog({
               <h2 ref={categories} tabIndex={-1} className="product-catalog__subheading">{en ? "Browse by task" : "Разделы по задачам"}</h2>
               <ul className="product-catalog__sections">
                 {catalog.sections.map((item, index) => {
-                  const [title, hint] = sectionCopy[index]?.[language] ?? [item.title, ""];
-                  const count = new Set(item.groups.flatMap((group) => group.ids)).size;
+                  const title = sectionCopy[index]?.[language][0] ?? item.title;
                   return (
                     <li key={item.title}>
                       <button
@@ -367,11 +349,7 @@ export function ProductCatalog({
                         aria-pressed={sectionIndex === index}
                       >
                         <CatalogArt kind={index} title={title} />
-                        <span>
-                          <strong>{title}</strong>
-                          <small>{methodCount(count, language)}</small>
-                          {hint && <span className="catalog-category__hint">{hint}</span>}
-                        </span>
+                        <strong>{title}</strong>
                         <CardCue className="catalog-category__arrow" size={15} />
                       </button>
                     </li>
@@ -408,17 +386,6 @@ export function ProductCatalog({
                     </div>
                   ))}
                 </section>
-              )}
-              {navSkill && (
-                <Button
-                  type="button"
-                  className="product-catalog__navigator"
-                  onClick={(event) => selectTemplate(navSkill, 8, event.currentTarget)}
-                  disabled={Boolean(opening)}
-                  aria-haspopup="dialog"
-                >
-                  {en ? "Open the method guide" : "Открыть путеводитель по методам"}
-                </Button>
               )}
               {catalog.unmatchedLinks.length > 0 && (
                 <details className="product-catalog__missing">

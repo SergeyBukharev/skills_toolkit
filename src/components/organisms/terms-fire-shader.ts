@@ -44,7 +44,11 @@ float noise(vec2 p) {
 `;
 
 const paperSource = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vPaper;
 uniform sampler2D uFuel;
 uniform sampler2D uPrint;
@@ -54,40 +58,50 @@ uniform float uSeconds;
 ${noiseSource}
 
 void main() {
-  vec3 fuel = texture2D(uFuel, vPaper).rgb;
-  if (fuel.r > 0.998 && fuel.g < 0.01) {
+  vec2 p = vPaper * vec2(uAspect, 1.0);
+  float pulp = noise(p * 17.0);
+  float fine = noise(p * 54.0);
+  vec2 grainDirection = vec2(pulp, noise(p * 15.0 + vec2(7.1, 4.2))) - 0.5;
+  vec2 roughness = vec2(fine, noise(p * 68.0 + vec2(2.6, 9.1))) - 0.5;
+  vec2 sampleAt = clamp(vPaper + (grainDirection * 0.158 + roughness * 0.051) / vec2(uAspect, 1.0), 0.0, 1.0);
+  vec3 fuel = texture2D(uFuel, sampleAt).rgb;
+  if (fuel.r > 0.998) {
     gl_FragColor = vec4(0.0);
     return;
   }
 
-  vec2 p = vPaper * vec2(uAspect, 1.0);
-  float pulp = noise(p * 17.0);
   float grain = hash(floor(gl_FragCoord.xy));
   float fibres = noise(p * vec2(57.0, 230.0));
-  float warp = noise(p * 41.0) - 0.5;
-  float consumed = clamp(fuel.r + (warp + 0.34 * (grain - 0.5)) * fuel.r * (1.0 - fuel.r), 0.0, 1.0);
-  float paper = 1.0 - smoothstep(0.59, 0.995, consumed);
+  float consumed = clamp(fuel.r + (0.38 * (fine - 0.5) + 0.26 * (grain - 0.5)) * fuel.r * (1.0 - fuel.r), 0.0, 1.0);
+  float paper = 1.0 - smoothstep(0.67, 0.995, consumed);
+  // Soot darkens the fibres ahead of the torn edge, especially above a hot patch.
+  float lower = texture2D(uFuel, sampleAt + vec2(0.0, 0.061)).r;
+  float side = texture2D(uFuel, sampleAt + vec2((fine - 0.5) * 0.14 / uAspect, -0.019)).r;
+  float smoke = smoothstep(0.021, 0.68, max(lower * 0.88, side * 0.63) - consumed * 0.42);
+  smoke *= (0.57 + pulp * 0.44) * (1.0 - smoothstep(0.17, 0.89, consumed));
 
   vec3 parchment = mix(vec3(0.86, 0.81, 0.69), vec3(0.98, 0.95, 0.86),
     0.58 + pulp * 0.19 + (fibres - 0.5) * 0.16 + (grain - 0.5) * 0.10);
   parchment += (0.4 - length(vPaper - vec2(0.40, 0.22))) * 0.035;
-  vec3 toasted = mix(vec3(0.29, 0.12, 0.055), vec3(0.60, 0.35, 0.16),
-    0.28 + fibres * 0.40 + fuel.b * 0.18);
-  vec3 charcoal = mix(vec3(0.065, 0.050, 0.038), vec3(0.23, 0.14, 0.088), grain * 0.47 + pulp * 0.18);
-  vec3 material = mix(parchment, toasted, smoothstep(0.04, 0.58, consumed));
-  material = mix(material, charcoal, smoothstep(0.46, 0.82, consumed));
+  vec3 toasted = mix(vec3(0.20, 0.105, 0.069), vec3(0.51, 0.32, 0.21),
+    0.25 + fibres * 0.37 + fuel.b * 0.18);
+  vec3 charcoal = mix(vec3(0.046, 0.035, 0.027), vec3(0.24, 0.153, 0.106), grain * 0.52 + pulp * 0.22);
+  vec3 material = mix(parchment, vec3(0.22, 0.169, 0.134), smoke * 0.84);
+  material = mix(material, toasted, smoothstep(0.045, 0.55, consumed));
+  material = mix(material, charcoal, smoothstep(0.40, 0.85, consumed));
 
   vec4 glyph = texture2D(uPrint, vPaper);
   float ink = glyph.a * (1.0 - smoothstep(0.27, 0.76, consumed));
   vec3 heatedInk = mix(glyph.rgb, vec3(0.58, 0.22, 0.07), smoothstep(0.22, 0.64, consumed) * fuel.g);
   material = mix(material, heatedInk, ink);
 
-  float flicker = 0.82 + 0.18 * sin(uSeconds * 16.0 + pulp * 12.0 + p.y * 9.0);
-  float coal = fuel.g * smoothstep(0.25, 0.79, consumed) * (1.0 - smoothstep(0.88, 1.0, consumed));
-  float sparks = coal * flicker * (0.55 + grain * 0.45);
-  vec3 ember = mix(vec3(1.0, 0.16, 0.025), vec3(1.0, 0.82, 0.43), pow(sparks, 2.0));
-  vec3 color = mix(material, ember, clamp(sparks * 1.6, 0.0, 1.0));
-  gl_FragColor = vec4(color, max(paper, sparks * 0.92));
+  float patches = smoothstep(0.39, 0.77, noise(p * 22.0 + vec2(3.0, 11.0)) * 0.74 + fine * 0.26);
+  float flicker = 0.78 + 0.22 * sin(uSeconds * 9.0 + pulp * 15.0 + p.y * 8.0);
+  float coal = fuel.g * smoothstep(0.46, 0.77, consumed) * (1.0 - smoothstep(0.86, 0.99, consumed));
+  float sparks = coal * (0.13 + 0.87 * patches) * flicker * (0.57 + grain * 0.43);
+  vec3 ember = mix(vec3(0.82, 0.25, 0.066), vec3(1.0, 0.73, 0.38), pow(sparks, 2.0));
+  vec3 color = mix(material, ember, clamp(sparks * 1.30, 0.0, 1.0));
+  gl_FragColor = vec4(color, max(paper, sparks * 0.58));
 }
 `;
 

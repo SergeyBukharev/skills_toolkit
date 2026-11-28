@@ -60,7 +60,7 @@ pub async fn router(config: Config) -> Result<Router, StartupError> {
         "og.svg",
         "og.png",
         "site-info.css",
-        "footer-subagent.svg",
+        "extension-privacy.html",
     ] {
         app = app.route_service(
             &format!("/{file}"),

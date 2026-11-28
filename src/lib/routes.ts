@@ -1,4 +1,4 @@
-const pages = ["create", "library", "guide", "templates", "terms"] as const;
+const pages = ["create", "library", "guide", "templates", "tour", "terms"] as const;
 export type Page = (typeof pages)[number];
 export type Route = Page | "not-found";
 

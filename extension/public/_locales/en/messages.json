@@ -1,0 +1,4 @@
+{
+  "extensionName": { "message": "Skills Toolkit" },
+  "extensionDescription": { "message": "Turn the current tab into a reusable Markdown skill. Export for Codex or Claude Code, directly in your browser." }
+}

@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Moon, Sun } from "lucide-react";
+import { ArrowRight, Moon, Sun } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import type { GenerateInput, SkillPackage } from "../shared/types.ts";
 import type { GenerationStage } from "../shared/generation-progress.ts";
@@ -24,9 +24,11 @@ import { useScrollHeader } from "./lib/useScrollHeader.ts";
 const loadLibrary = () => import("./components/organisms/Library.tsx");
 const loadGuide = () => import("./components/organisms/Guide.tsx");
 const loadTemplates = () => import("./components/organisms/ProductCatalog.tsx");
+const loadTour = () => import("./components/organisms/Onboarding.tsx");
 const Library = lazy(() => loadLibrary().then(({ Library }) => ({ default: Library })));
 const Guide = lazy(() => loadGuide().then(({ Guide }) => ({ default: Guide })));
 const ProductCatalog = lazy(() => loadTemplates().then(({ ProductCatalog }) => ({ default: ProductCatalog })));
+const Onboarding = lazy(() => loadTour().then(({ Onboarding }) => ({ default: Onboarding })));
 const Terms = lazy(() => import("./components/organisms/Terms.tsx").then(({ Terms }) => ({ default: Terms })));
 const NotFound = lazy(() => import("./components/organisms/NotFound.tsx").then(({ NotFound }) => ({ default: NotFound })));
 
@@ -40,16 +42,27 @@ const destinations = [
   { id: "guide", ru: "Руководство", en: "Guide" },
 ] as const;
 
-function prefetch(page: Page) {
+function revealResult(focusOnDesktop: boolean) {
+  const heading = document.getElementById("result-heading");
+  const source = heading?.closest(".workspace")?.querySelector(".source-panel");
+  if (!heading || !source) return;
+
+  const stacked = source.getBoundingClientRect().right > heading.getBoundingClientRect().left;
+  if (stacked || focusOnDesktop) heading.focus({ preventScroll: true });
+  if (stacked) heading.scrollIntoView({ block: "start" });
+}
+
+function prefetch(page: Page, includeLocalCatalog = false) {
   const connection = (navigator as Navigator & {
     connection?: { saveData?: boolean; effectiveType?: string };
   }).connection;
   if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
   if (page === "guide") void loadGuide().catch(() => {});
+  if (page === "tour") void loadTour().catch(() => {});
   if (page === "library") void loadLibrary().catch(() => {});
-  if (page === "templates" && !isStaticSite) {
+  if (page === "templates") {
     void loadTemplates().catch(() => {});
-    void loadProductCatalog().catch(() => {});
+    if (includeLocalCatalog) void loadProductCatalog().catch(() => {});
   }
 }
 
@@ -98,7 +111,7 @@ export default function App() {
   const main = useRef<HTMLElement>(null);
   const controller = useRef<AbortController | null>(null);
   const previousPage = useRef(page);
-  const openingEditor = useRef(false);
+  const editorToReveal = useRef<{ id: string; focusOnDesktop: boolean } | null>(null);
 
   useEffect(() => {
     const health = new AbortController();
@@ -148,14 +161,23 @@ export default function App() {
     if (previousPage.current === page) return;
     previousPage.current = page;
     window.scrollTo(0, 0);
-    if (!openingEditor.current) main.current?.focus({ preventScroll: true });
+    if (!editorToReveal.current?.focusOnDesktop) main.current?.focus({ preventScroll: true });
   }, [page]);
+
+  useLayoutEffect(() => {
+    const pending = editorToReveal.current;
+    if (pending?.id !== pkg.id) return;
+    editorToReveal.current = null;
+    if (page === "create") revealResult(pending.focusOnDesktop);
+  }, [page, pkg.id]);
 
   useEffect(() => {
     const name = page === "create"
       ? en ? "Create a skill for an AI agent from a website or text" : "Создать скилл из сайта или текста для ИИ-агента"
       : page === "terms"
       ? en ? "Terms of use" : "Пользовательское соглашение"
+      : page === "tour"
+      ? en ? "Product tour" : "Знакомство с сервисом"
       : page === "not-found"
       ? en ? "Page not found" : "Страница не найдена"
       : destinations.find((entry) => entry.id === page)?.[language];
@@ -188,12 +210,10 @@ export default function App() {
         if (!abort.signal.aborted) setGenerationStage(stage);
       });
       if (abort.signal.aborted) return;
+      editorToReveal.current = { id: data.id, focusOnDesktop: false };
       setPkg(data);
       setGeneratedId(data.id);
       notify(en ? "Your draft is ready to review and download." : "Черновик готов. Проверьте инструкции и скачайте скилл.");
-      if (window.matchMedia("(max-width: 650px)").matches) {
-        requestAnimationFrame(() => document.getElementById("result-heading")?.scrollIntoView({ block: "start" }));
-      }
     } catch (error) {
       if (!abort.signal.aborted)
         setError(
@@ -241,16 +261,9 @@ export default function App() {
     setBusy(false);
     setError("");
     setGeneratedId(undefined);
+    editorToReveal.current = { id: item.id, focusOnDesktop: true };
     setPkg(item);
-    openingEditor.current = true;
     navigate("create");
-    requestAnimationFrame(() => {
-      openingEditor.current = false;
-      const result = document.getElementById("result-heading");
-      result?.focus({ preventScroll: true });
-      if (window.matchMedia("(max-width: 650px)").matches)
-        result?.scrollIntoView({ block: "start" });
-    });
   }
   function deletePackage(id: string) {
     const latest = readLibrary();
@@ -299,14 +312,14 @@ export default function App() {
       <header className="site-header" ref={header}>
         <Brand href={href("create")} language={language} route={page} />
         <nav aria-label={en ? "Main navigation" : "Основная навигация"}>
-          {destinations.filter(({ id }) => localFeatures || id !== "templates").map((item) => (
+          {destinations.map((item) => (
             <a
               href={href(item.id)}
               key={item.id}
               aria-current={page === item.id ? "page" : undefined}
-              onMouseEnter={() => prefetch(item.id)}
-              onFocus={() => prefetch(item.id)}
-              onTouchStart={() => prefetch(item.id)}
+              onMouseEnter={() => prefetch(item.id, localFeatures === true)}
+              onFocus={() => prefetch(item.id, localFeatures === true)}
+              onTouchStart={() => prefetch(item.id, localFeatures === true)}
             >
               {item[language]}
             </a>
@@ -358,8 +371,11 @@ export default function App() {
               <section className="create-heading">
                 <h1>{en ? "Create a skill from a website or text" : "Скилл для ИИ-агента из сайта или текста"}</h1>
                 <p>{en
-                  ? "Paste a link or text. Download instructions and sources as Markdown or ZIP for Codex and Claude Code."
-                  : "Вставьте ссылку или текст. Скачайте инструкции и список источников в Markdown или ZIP для Codex и Claude Code."}</p>
+                  ? "Paste a link or text to create a skill for Codex, Claude Code, and other agents. On desktop, the Chromium extension can read the current tab."
+                  : "Вставьте ссылку или текст, чтобы создать скилл для Codex, Claude Code и других агентов. На компьютере расширение Chromium умеет читать текущую вкладку."}</p>
+                <a className="create-heading__tour" href={href("tour")} onFocus={() => prefetch("tour")} onMouseEnter={() => prefetch("tour")}>
+                  {en ? "How it works" : "Как это работает"}<ArrowRight size={15} aria-hidden="true" />
+                </a>
               </section>
               <div className="workspace">
                 <SourceForm
@@ -400,8 +416,10 @@ export default function App() {
             localFeatures === null ? (
               <PageSkeleton label={en ? "Loading templates" : "Загружаем шаблоны"} />
             ) : (
-              <ProductCatalog onOpen={openPackage} onGetMega={() => setUpgrade("mega")} language={language} available={localFeatures} />
+              <ProductCatalog onOpen={openPackage} onGetMega={() => setUpgrade("mega")} tourHref={href("tour")} language={language} available={localFeatures} />
             )
+          ) : page === "tour" ? (
+            <Onboarding language={language} builderHref={href("create")} templatesHref={href("templates")} guideHref={href("guide")} />
           ) : page === "guide" ? (
             <Guide onCreate={() => navigate("create")} language={language} showTemplates={localFeatures === true} />
           ) : page === "terms" ? (
@@ -412,7 +430,7 @@ export default function App() {
         </Suspense>
         </ScreenBoundary>
       </main>
-      <Footer language={language} showTemplates={localFeatures === true} />
+      <Footer language={language} />
       {upgrade && (
         <UpgradeDialog
           language={language}
