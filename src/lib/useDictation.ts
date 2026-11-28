@@ -200,10 +200,14 @@ export function useDictation(disabled: boolean) {
       writeField(field, start, end, key);
     }
     function keydown(event: KeyboardEvent) {
-      if (event.key === "Escape" && session.current) {
-        const current = session.current;
-        finish(current, "Диктовка остановлена.");
-        current.recognition.abort();
+      if (event.key === "Escape") {
+        if (session.current) {
+          const current = session.current;
+          finish(current, "Диктовка остановлена.");
+          current.recognition.abort();
+        } else {
+          setNotice("");
+        }
         return;
       }
       if (!isDictationKey(event)) {
@@ -289,6 +293,7 @@ export function useDictation(disabled: boolean) {
     phase: disabled ? "idle" : phase,
     preview: disabled ? "" : preview,
     notice,
+    dismissNotice: () => setNotice(""),
     toggle(prepareField?: () => DictationField | null) {
       if (session.current) stop();
       else start(prepareField ? prepareField() : targetField(), "button");

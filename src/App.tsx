@@ -45,6 +45,7 @@ export default function App() {
       document.documentElement.dataset.focusInput = "pointer";
     };
     const keyboardFocus = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotice("");
       if (
         ["Tab", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(
           event.key,
@@ -84,7 +85,9 @@ export default function App() {
       const data = await generateSkill(input, abort.signal);
       if (abort.signal.aborted) return;
       setPkg(data);
-      notify("Скилл собран. Проверьте инструкции и скачайте пакет.");
+      notify(
+        "Скилл готов. Проверьте и отредактируйте инструкции перед скачиванием.",
+      );
       if (window.matchMedia("(max-width: 650px)").matches) {
         requestAnimationFrame(() =>
           document
@@ -130,7 +133,7 @@ export default function App() {
     if (persist([item, ...latest.filter((p) => p.id !== item.id)])) {
       setPkg(item);
       if (limit === "last-slot") setUpgrade(limit);
-      else notify("Сохранено в библиотеке этого браузера.");
+      else notify("Скилл сохранён в библиотеке.");
     }
   }
   return (
@@ -179,8 +182,8 @@ export default function App() {
             <section className="create-heading">
               <h1>Конструктор скиллов</h1>
               <p>
-                Соберите пакет инструкций из материалов сайта для агента или
-                субагента.
+                Соберите скилл из&nbsp;материалов сайта. Готовые инструкции
+                можно отредактировать и&nbsp;скачать.
               </p>
             </section>
             <div className="workspace">

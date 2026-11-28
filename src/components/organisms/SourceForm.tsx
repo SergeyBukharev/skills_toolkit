@@ -104,7 +104,7 @@ export function SourceForm({
                     maxLength={1500}
                     value={subagentTask}
                     onChange={(event) => setSubagentTask(event.target.value)}
-                    placeholder="Например, сверить правила навигации с реальными экранами"
+                    placeholder="Например, сверить правила навигации с экранами"
                   />
                 )}
               </Field>
@@ -130,15 +130,16 @@ export function SourceForm({
           </Field>
           <button className="example-link" type="button" onClick={useExample}>
             <Plus size={14} />
-            Подставить пример с Drams
+            Попробовать пример Drams
           </button>
           <Field
             label="Название скилла"
-            hint="Необязательно — определим из страницы"
+            hint="Если оставить пустым, возьмём заголовок страницы."
           >
-            {(id) => (
+            {(id, hintId) => (
               <input
                 id={id}
+                aria-describedby={hintId}
                 name="topic"
                 data-dictation
                 placeholder="Например, дизайн интерфейсов"
@@ -149,16 +150,17 @@ export function SourceForm({
             )}
           </Field>
           <Field
-            label="Фокус исследования"
-            hint="Что агент должен уметь после чтения?"
+            label="Что изучить"
+            hint="Укажите, какие сведения собрать и как их применить."
           >
-            {(id) => (
+            {(id, hintId) => (
               <textarea
                 id={id}
+                aria-describedby={hintId}
                 name="focus"
                 data-dictation="default"
                 rows={3}
-                placeholder="Какие принципы изучить и как их применять…"
+                placeholder="Например, как устроена навигация"
                 maxLength={1500}
                 value={focus}
                 onChange={(e) => setFocus(e.target.value)}
@@ -171,19 +173,23 @@ export function SourceForm({
           </details>
           <div className="manual-source">
             <Segmented
-              label="Способ чтения"
+              label="Откуда взять материал"
               value={sourceMode}
               onChange={setSourceMode}
               options={[
-                { value: "url", label: "Читать URL" },
+                { value: "url", label: "По ссылке" },
                 { value: "text", label: "Вставить текст" },
               ]}
             />
             {sourceMode === "text" && (
-              <Field label="Текст страницы">
-                {(id) => (
+              <Field
+                label="Текст страницы"
+                hint="Не меньше 80 символов. Ссылка сохранится как источник."
+              >
+                {(id, hintId) => (
                   <textarea
                     id={id}
+                    aria-describedby={hintId}
                     data-dictation
                     rows={5}
                     required
@@ -191,21 +197,21 @@ export function SourceForm({
                     maxLength={50000}
                     value={manualText}
                     onChange={(e) => setManualText(e.target.value)}
-                    placeholder="От 80 символов…"
+                    placeholder="Скопируйте сюда нужный фрагмент страницы"
                   />
                 )}
               </Field>
             )}
             {isStaticSite && sourceMode === "url" && (
               <p>
-                Если сайт ограничивает чтение из браузера, выберите «Вставить
-                текст».
+                Если страница не&nbsp;читается по&nbsp;ссылке, вставьте её
+                текст.
               </p>
             )}
           </div>
           <details className="form-disclosure">
             <summary>
-              Настройки{" "}
+              Настройки сборки{" "}
               <span>
                 {target === "claude"
                   ? "Claude"

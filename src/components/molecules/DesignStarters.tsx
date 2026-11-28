@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
   Component,
   Waypoints,
@@ -5,6 +6,8 @@ import {
   Grid3X3,
   Palette,
   MousePointer2,
+  CircleHelp,
+  X,
 } from "lucide-react";
 
 const starters = [
@@ -36,7 +39,7 @@ const starters = [
     label: "Палитра",
     icon: Palette,
     focus:
-      "Сопоставь базовые цвета с семантическими токенами. Проверь контраст текста и контролов, светлую и тёмную темы и состояния фокуса, ошибки и отключения.",
+      "Сопоставь цвета с семантическими токенами и проверь реальные пары переднего плана и фона в светлой и тёмной темах. Применяй WCAG 2.2 AA (1.4.1, 1.4.3, 1.4.11): контраст обычного текста не ниже 4,5:1, крупного текста не ниже 3:1. Значимые иконки, границы элементов управления и индикаторы состояния должны различаться на соседнем фоне с контрастом не ниже 3:1, где это требуется. Проверь состояния фокуса, ошибки и выбора. Передавай смысл также подписью, иконкой или формой. Верни таблицу: пара цветов, контраст, критерий, статус и предлагаемое исправление. Критерии: https://www.w3.org/TR/WCAG22/.",
   },
   {
     label: "Поведение",
@@ -53,24 +56,50 @@ export function DesignStarters({
   focus: string;
   onChoose: (focus: string) => void;
 }) {
+  const helpId = useId();
   return (
-    <div
-      className="design-starters"
-      role="group"
-      aria-label="Шаблоны для дизайнеров"
-    >
-      {starters.map(({ label, icon: Icon, focus: instruction }) => (
+    <>
+      <div
+        className="design-starters"
+        role="group"
+        aria-label="Шаблоны для дизайнеров"
+      >
+        {starters.map(({ label, icon: Icon, focus: instruction }) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={focus === instruction}
+            onClick={() => onChoose(instruction)}
+          >
+            <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </div>
+      <button className="hint-trigger" type="button" popoverTarget={helpId}>
+        <CircleHelp size={16} aria-hidden="true" /> Как работают шаблоны
+      </button>
+      <div
+        id={helpId}
+        popover="auto"
+        className="hint-popover"
+        role="group"
+        aria-label="Как работают шаблоны"
+      >
+        <p>
+          Шаблон заполнит поле «Что изучить». Проверьте текст и&nbsp;уточните
+          его перед сборкой.
+        </p>
         <button
+          className="icon-button"
           type="button"
-          key={label}
-          title={instruction}
-          aria-pressed={focus === instruction}
-          onClick={() => onChoose(instruction)}
+          popoverTarget={helpId}
+          popoverTargetAction="hide"
+          aria-label="Закрыть подсказку о шаблонах"
         >
-          <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
-          {label}
+          <X size={17} aria-hidden="true" />
         </button>
-      ))}
-    </div>
+      </div>
+    </>
   );
 }

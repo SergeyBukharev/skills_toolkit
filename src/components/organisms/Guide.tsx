@@ -6,13 +6,18 @@ export function Guide({ onCreate }: { onCreate: () => void }) {
     <section className="guide install-guide" aria-labelledby="install-heading">
       <h1 id="install-heading">Установка скиллов</h1>
       <ol className="install-guide__steps">
-        <li>Выберите Codex или Claude в поле «Экспорт для» и скачайте ZIP.</li>
         <li>
-          Проверьте <code>README.md</code> в архиве и распакуйте служебные папки
-          в корень проекта. Сохраните структуру папок и название{" "}
+          Выберите Codex или Claude в&nbsp;поле «Экспорт для» и&nbsp;скачайте
+          ZIP.
+        </li>
+        <li>
+          Откройте <code>README.md</code> в&nbsp;архиве. Распакуйте папки
+          в&nbsp;корень проекта, сохранив их структуру и&nbsp;имя{" "}
           <code>SKILL.md</code>.
         </li>
-        <li>Начните сессию в этом проекте и проверьте вызов скилла.</li>
+        <li>
+          Откройте проект в&nbsp;агенте и&nbsp;проверьте, что скилл вызывается.
+        </li>
       </ol>
 
       <div className="install-guide__platforms">
@@ -120,11 +125,11 @@ export function Guide({ onCreate }: { onCreate: () => void }) {
       </details>
 
       <details className="install-guide__details">
-        <summary>Если сайт не прочитался</summary>
+        <summary>Если не удалось прочитать страницу</summary>
         <p>
-          Выберите «Вставить текст» и добавьте материалы вручную. Это поможет,
-          если сайт требует входа, рендерит текст через JavaScript или блокирует
-          запрос из браузера.
+          Выберите «Вставить текст» и&nbsp;скопируйте нужный фрагмент страницы.
+          Например, если сайт требует входа или блокирует чтение
+          из&nbsp;браузера.
         </p>
       </details>
 

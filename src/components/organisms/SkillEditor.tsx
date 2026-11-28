@@ -35,7 +35,7 @@ export function SkillEditor({
   onNotice: (text: string) => void;
 }) {
   const [path, setPath] = useState("SKILL.md");
-  const [view, setView] = useState<"code" | "preview" | "edit">("code");
+  const [view, setView] = useState<"code" | "preview" | "edit">("edit");
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [target, setTarget] = useState<Target>(pkg.target);
@@ -57,14 +57,16 @@ export function SkillEditor({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      onNotice("Копирование недоступно. Откройте «Редактор» и выделите текст.");
+      onNotice(
+        "Не удалось скопировать файл. Выделите текст в редакторе и скопируйте вручную.",
+      );
     }
   }
   async function zip() {
     try {
       setDownloading(true);
       await downloadPackage(pkg, target);
-      onNotice("ZIP-пакет подготовлен для скачивания.");
+      onNotice("ZIP готов к скачиванию.");
     } catch {
       onNotice(
         "Не удалось создать архив. Скачайте SKILL.md и повторите попытку.",
@@ -110,8 +112,8 @@ export function SkillEditor({
         </div>
         <button
           className="icon-button"
-          title="Копировать текущий файл"
           aria-label="Копировать текущий файл"
+          disabled={busy}
           onClick={copy}
         >
           {copied ? <Check size={17} /> : <Copy size={17} />}
@@ -123,9 +125,9 @@ export function SkillEditor({
           value={view}
           onChange={setView}
           options={[
-            { value: "code", label: "Markdown" },
-            { value: "preview", label: "Просмотр" },
             { value: "edit", label: "Редактор" },
+            { value: "preview", label: "Просмотр" },
+            { value: "code", label: "Исходник" },
           ]}
         />
       </div>
@@ -136,12 +138,8 @@ export function SkillEditor({
         {busy ? (
           <div className="editor-loading" role="status">
             <LoaderCircle className="spin" size={30} />
-            <strong>Изучаем источник</strong>
-            <p>
-              Читаем доступные страницы и собираем пакет.
-              <br />
-              Это может занять до двух минут.
-            </p>
+            <strong>Собираем скилл</strong>
+            <p>Читаем страницы. Это может занять до&nbsp;двух минут.</p>
           </div>
         ) : view === "edit" ? (
           <textarea
@@ -220,17 +218,17 @@ export function SkillEditor({
       <div className="editor-status">
         <span>
           <Braces size={14} />
-          {Object.keys(pkg.files).length} файлов в пакете
+          Файлы: {Object.keys(pkg.files).length}
         </span>
         <span>
           {pkg.mode === "example"
-            ? "Демонстрационный текст"
-            : `${pkg.pages.length} ист. · ${new Intl.NumberFormat("ru").format(text.length)} символов`}
+            ? "Пример для редактирования"
+            : `Источники: ${pkg.pages.length} · Символы: ${new Intl.NumberFormat("ru").format(text.length)}`}
         </span>
       </div>
       {pkg.warnings.length > 0 && (
         <details className="result-warnings">
-          <summary>Примечания к источникам ({pkg.warnings.length})</summary>
+          <summary>Ограничения поиска ({pkg.warnings.length})</summary>
           <ul>
             {pkg.warnings.map((w, i) => (
               <li key={i}>{w}</li>
@@ -240,7 +238,7 @@ export function SkillEditor({
       )}
       {pkg.pages.length > 0 && (
         <details className="source-list">
-          <summary>Собранные источники ({pkg.pages.length})</summary>
+          <summary>Источники ({pkg.pages.length})</summary>
           <ul>
             {pkg.pages.map((page) => (
               <li key={page.url}>
@@ -269,7 +267,12 @@ export function SkillEditor({
             <option value="generic">Других агентов</option>
           </select>
         </div>
-        <Button variant="ghost" onClick={onSave} disabled={busy}>
+        <Button
+          variant="ghost"
+          onClick={onSave}
+          disabled={busy}
+          aria-label="Сохранить в библиотеку"
+        >
           <Save size={16} />
           Сохранить
         </Button>
@@ -280,7 +283,7 @@ export function SkillEditor({
           disabled={busy}
         >
           <FileText size={16} />
-          <span>Скачать .md</span>
+          <span>Скачать SKILL.md</span>
           <Download size={15} />
         </Button>
         <Button variant="dark" onClick={zip} disabled={busy || downloading}>
@@ -289,7 +292,7 @@ export function SkillEditor({
           ) : (
             <FolderArchive size={17} />
           )}
-          Весь пакет .zip
+          Скачать ZIP
         </Button>
       </div>
       <p className="export-note">

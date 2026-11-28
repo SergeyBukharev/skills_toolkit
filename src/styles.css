@@ -14,6 +14,7 @@
   --mono: "IBM Plex Mono", Consolas, monospace;
   --radius: 12px;
   --focus: #344c60;
+  --chevron-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   scrollbar-gutter: stable;
 }
 * {
@@ -106,7 +107,8 @@ select {
   border: 0;
   background-color: transparent;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2371726c' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%235c6254' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 16px 16px;
   background-repeat: no-repeat;
   background-position: right 8px center;
   padding-right: 28px;
@@ -120,6 +122,13 @@ p {
 }
 p {
   line-height: 1.65;
+}
+p,
+.field__hint,
+.install-guide li,
+.toast > span,
+.voice-control__feedback strong {
+  text-wrap: pretty;
 }
 h1,
 h2,
@@ -2080,11 +2089,8 @@ small {
   font-weight: 500;
   padding: 0;
 }
-.depth-selector legend span {
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-  margin-inline-start: 0.3rem;
+.depth-selector .field__hint {
+  margin: 0.35rem 0 0;
 }
 .depth-selector__track {
   position: relative;
@@ -2119,11 +2125,11 @@ small {
   cursor: pointer;
 }
 .depth-selector label span {
-  width: 42px;
+  width: 100%;
   height: 36px;
   display: grid;
   place-items: center;
-  font: 0.8rem var(--mono);
+  font-size: clamp(0.6875rem, 2.8vw, 0.8125rem);
   border-radius: 6px;
   border: 1px solid #cdcec4;
   color: #3e4236;
@@ -2342,9 +2348,84 @@ small {
   font-size: 0.875rem;
 }
 .form-disclosure summary span {
-  float: right;
   color: var(--muted);
-  margin-inline-start: 0.5rem;
+  margin-inline-start: auto;
+}
+details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  min-block-size: 44px;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::after {
+  content: "";
+  inline-size: 16px;
+  block-size: 16px;
+  flex: 0 0 16px;
+  margin-inline-start: auto;
+  background: #5c6254;
+  mask: var(--chevron-mask) center / contain no-repeat;
+}
+.form-disclosure summary:has(span)::after {
+  margin-inline-start: 0;
+}
+details[open] > summary::after {
+  transform: rotate(180deg);
+}
+.hint-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 44px;
+  padding-inline: 0;
+  font-size: 0.8125rem;
+  text-align: start;
+  color: var(--focus);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.hint-popover {
+  width: min(19rem, calc(100vw - 2rem));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.65rem;
+  box-shadow: 0 6px 25px #20291925;
+}
+.hint-popover:popover-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.hint-popover p {
+  font-size: 0.875rem;
+  margin: 0.3rem 0 0.3rem 0.15rem;
+}
+@supports (position-area: block-end) {
+  .hint-popover {
+    inset: auto;
+    margin: 0.25rem;
+    max-width: calc(100vw - 4rem);
+    position-area: block-end span-inline-end;
+    justify-self: start;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+@media (forced-colors: active) {
+  details > summary::after {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+  select {
+    appearance: auto;
+    background-image: none;
+  }
 }
 .manual-source {
   margin-block: 0.8rem;

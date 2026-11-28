@@ -96,6 +96,26 @@
   opacity: 1;
   transform: translateY(0);
   transition-delay: 0s;
+  pointer-events: auto;
+}
+.voice-control__dismiss {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #f7f7ef;
+}
+.voice-control__dismiss:hover {
+  background: #ffffff14;
+}
+.voice-control__dismiss:focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
 }
 
 .voice-control__feedback strong {

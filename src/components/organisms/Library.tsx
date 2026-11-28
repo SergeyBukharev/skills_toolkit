@@ -23,7 +23,7 @@ export function Library({
       <div className="section-title">
         <div>
           <h1>Библиотека</h1>
-          <p className="muted">Сохранённые пакеты доступны в этом браузере.</p>
+          <p className="muted">Скиллы хранятся в&nbsp;этом браузере.</p>
         </div>
         <Button variant="primary" onClick={onCreate}>
           Создать скилл
@@ -32,7 +32,7 @@ export function Library({
       {!items.length ? (
         <div className="empty-state">
           <h2>Нет сохранённых пакетов</h2>
-          <p>Создайте скилл и нажмите «Сохранить» в редакторе.</p>
+          <p>Создайте скилл и&nbsp;нажмите «Сохранить» в&nbsp;редакторе.</p>
         </div>
       ) : (
         <div className="library-list">
