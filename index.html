@@ -6,7 +6,20 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#eeede9" />
+    <meta name="theme-color" content="#efeee9" />
+    <script>
+      const root = document.documentElement;
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      try {
+        const savedTheme = localStorage.getItem("skills-toolkit-theme");
+        if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
+        if (localStorage.getItem("skills-toolkit-language") === "en") root.lang = "en";
+      } catch {}
+      if (root.dataset.theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#1a1c19";
+    </script>
+    <style>
+      html[data-theme="dark"] { background-color: #1a1c19; color: #f0eee5; color-scheme: dark; }
+    </style>
     <title>Skills Toolkit — конструктор скиллов из материалов сайта</title>
     <meta
       name="description"

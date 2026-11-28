@@ -1,18 +1,37 @@
+.guide.install-guide {
+  display: grid;
+  gap: clamp(2.75rem, 6vw, 4.5rem);
+  max-inline-size: 64rem;
+  padding-block: clamp(2.25rem, 6vw, 5rem) clamp(3rem, 7vw, 5.5rem);
+}
+
 .guide.install-guide h1 {
-  margin-block: 0 1rem;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  text-wrap: balance;
+  margin: 0 0 0.85rem;
+  font-size: clamp(2.35rem, 5.8vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
 }
 
 .install-guide h2 {
-  margin-block: 0 0.75rem;
-  font-size: 1.125rem;
-  text-wrap: balance;
+  margin: 0 0 1rem;
+  font-size: clamp(1.3rem, 2.8vw, 1.8rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
 }
 
-.install-guide :is(p, li, dd) {
-  line-height: 1.6;
-  text-wrap: pretty;
+.install-guide h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.0625rem;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+.install-guide :is(p, dd, li) {
+  line-height: 1.55;
+}
+
+.install-guide p {
+  margin-block: 0 0.75rem;
 }
 
 .install-guide code {
@@ -21,74 +40,359 @@
   overflow-wrap: anywhere;
 }
 
-.install-guide__steps {
-  display: grid;
-  gap: 0.4rem;
-  padding-inline-start: 1.5rem;
-  margin-block: 0 2rem;
-  max-inline-size: 68ch;
+.install-guide a {
+  text-decoration-color: var(--border-strong, var(--line));
+  text-underline-offset: 0.24em;
 }
 
-.install-guide__platforms {
+@media (hover: hover) and (pointer: fine) {
+  .install-guide a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.install-guide__header {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
-  gap: 1rem;
-  margin-block-end: 2rem;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.install-guide__intro > p {
+  max-inline-size: 35ch;
+  margin-block-end: 1.35rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 2.3vw, 1.25rem);
+}
+
+.install-guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.05rem;
+  font-size: 0.875rem;
+}
+
+.install-guide__actions :is(.button, a) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.install-guide__terms {
+  display: grid;
+  gap: 0.95rem;
+  margin: 0;
+  padding: clamp(0.95rem, 3vw, 1.3rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel, var(--paper));
+  font-size: 0.875rem;
+}
+
+.install-guide__terms dt {
+  margin-block-end: 0.22rem;
+  font-weight: 600;
+}
+
+.install-guide__terms dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.install-guide__steps,
+.install-guide__platforms,
+.install-guide__more {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.install-guide__steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.install-guide__step,
+.install-guide__platforms > section {
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel, var(--paper));
+}
+
+.install-guide__illustration {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 6.9rem;
+  aspect-ratio: 2.15;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  background-color: var(--control, var(--paper));
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--muted) 26%, transparent) 0.7px,
+    transparent 0.8px
+  );
+  background-size: 10px 10px;
+  overflow: hidden;
+}
+
+.install-guide__step-number {
+  position: absolute;
+  inset-block-start: 0.65rem;
+  inset-inline-start: 0.65rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.guide-diagram {
+  inline-size: min(100%, 15.6rem);
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.25;
+}
+
+.guide-diagram__panel {
+  fill: var(--panel, var(--surface));
+  stroke: var(--border-strong, var(--muted));
+}
+
+.guide-diagram__context {
+  fill: var(--control, var(--paper));
+  stroke: var(--line);
+}
+
+.guide-diagram__line {
+  stroke: var(--border-strong, var(--muted));
+}
+
+.guide-diagram__route {
+  stroke: var(--accent);
+}
+
+.guide-diagram__highlight {
+  fill: var(
+    --accent-mild,
+    color-mix(in srgb, var(--accent) 12%, var(--surface))
+  );
+  stroke: var(--accent);
+}
+
+.guide-diagram__label {
+  fill: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.guide-diagram__accent {
+  stroke: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-diagram[data-entered="true"] .guide-diagram__signal {
+    animation: guide-diagram-signal var(--motion-normal, 220ms)
+      var(--motion-out, cubic-bezier(0.23, 1, 0.32, 1)) 80ms both;
+  }
+
+  .guide-diagram[data-entered="true"] .guide-diagram__arrival {
+    animation: guide-diagram-arrival var(--motion-normal, 220ms)
+      var(--motion-out, cubic-bezier(0.23, 1, 0.32, 1)) 200ms both;
+  }
+}
+
+@keyframes guide-diagram-signal {
+  from {
+    opacity: 0.2;
+  }
+}
+
+@keyframes guide-diagram-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.install-guide__step-text {
+  padding: 1rem 1rem 1.1rem;
+}
+
+.install-guide__step-text p,
+.install-guide__platforms p,
+.install-guide__more p,
+.install-guide__details p,
+.install-guide__details li {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.install-guide__step-text p:last-child,
+.install-guide__more p:last-child {
+  margin-block-end: 0;
+}
+
+.install-guide__step-text a,
+.install-guide__more a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.install-guide__platforms,
+.install-guide__more {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .install-guide__platforms > section {
-  min-inline-size: 0;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.15rem 0.65rem;
 }
 
 .install-guide__platforms dl {
-  margin-block: 0 1rem;
+  margin-block: 0.55rem 0.9rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--control, var(--paper));
 }
 
 .install-guide__platforms dt {
-  font-weight: 550;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .install-guide__platforms dd {
-  margin: 0 0 0.55rem;
+  margin: 0;
+}
+
+.install-guide__platforms dd + dt {
+  margin-block-start: 0.5rem;
 }
 
 .install-guide__docs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1rem;
-  margin-block-end: 0;
+  gap: 0 0.95rem;
+  margin-block-start: auto;
 }
 
 .install-guide__docs a {
   display: inline-flex;
   align-items: center;
+  gap: 0.3rem;
   min-block-size: 44px;
-  text-underline-offset: 0.2em;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.install-guide__delegation {
-  max-inline-size: 68ch;
-  margin-block-end: 1.75rem;
+.install-guide__example {
+  margin-block-start: 0.9rem;
+  padding: 1rem 1.15rem;
+  border-inline-start: 2px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--panel, var(--paper));
+}
+
+.install-guide__example h3 {
+  font-size: 0.875rem;
+}
+
+.install-guide__example blockquote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.install-guide__example code {
+  color: var(--ink);
+}
+
+.install-guide__more {
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.install-guide__help {
+  border-block-end: 1px solid var(--line);
 }
 
 .install-guide__details {
   border-block-start: 1px solid var(--line);
-  margin-block-end: 0.35rem;
 }
 
 .install-guide__details summary {
-  min-block-size: 44px;
-  padding-block: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 48px;
+  padding: 0.65rem 0.2rem;
   cursor: pointer;
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.install-guide__details summary::-webkit-details-marker {
+  display: none;
+}
+
+.install-guide__details summary svg {
+  color: var(--muted);
+}
+
+.install-guide__details[open] summary svg {
+  transform: rotate(180deg);
 }
 
 .install-guide__details :is(p, ul) {
   max-inline-size: 68ch;
 }
 
-.install-guide > .button {
-  margin-block-start: 1.25rem;
+.install-guide__details ul {
+  padding-inline-start: 1.3rem;
+}
+
+@media (max-width: 680px) {
+  .guide.install-guide {
+    gap: 2.25rem;
+  }
+
+  .install-guide__header,
+  .install-guide__steps,
+  .install-guide__platforms,
+  .install-guide__more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .install-guide__actions {
+    gap: 0.25rem 0.75rem;
+  }
+
+  .install-guide__actions a {
+    font-size: 0.8125rem;
+  }
+
+  .install-guide__illustration {
+    aspect-ratio: auto;
+    block-size: 7.2rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .guide-diagram :is(path, rect, circle) {
+    stroke: CanvasText;
+  }
+
+  .guide-diagram__label {
+    fill: CanvasText;
+  }
 }

@@ -85,6 +85,9 @@
   flex-wrap: wrap;
   gap: 0.55rem;
 }
+.upgrade-dialog__notice {
+  margin-bottom: 1rem;
+}
 @media (prefers-reduced-motion: reduce) {
   .access-pass__pendulum,
   .access-pass__shine {

@@ -2,6 +2,7 @@ import { Trash2, FileText, ChevronRight } from "lucide-react";
 import type { SkillPackage } from "../../../shared/types.ts";
 import { Button } from "../atoms/Button.tsx";
 import { DeviceSkills } from "./DeviceSkills.tsx";
+import type { Language } from "../../lib/preferences.ts";
 const platformName = {
   codex: "Codex",
   claude: "Claude",
@@ -12,27 +13,30 @@ export function Library({
   onOpen,
   onDelete,
   onCreate,
+  language = "ru",
 }: {
   items: SkillPackage[];
   onOpen: (p: SkillPackage) => void;
   onDelete: (id: string) => void;
   onCreate: () => void;
+  language?: Language;
 }) {
+  const en = language === "en";
   return (
     <section className="library">
       <div className="section-title">
         <div>
-          <h1>Библиотека</h1>
-          <p className="muted">Скиллы хранятся в&nbsp;этом браузере.</p>
+          <h1>{en ? "Library" : "Библиотека"}</h1>
+          <p className="muted">{en ? "Skills are stored in this browser." : "Скиллы хранятся в этом браузере."}</p>
         </div>
         <Button variant="primary" onClick={onCreate}>
-          Создать скилл
+          {en ? "Create a skill" : "Создать скилл"}
         </Button>
       </div>
       {!items.length ? (
         <div className="empty-state">
-          <h2>Нет сохранённых пакетов</h2>
-          <p>Создайте скилл и&nbsp;нажмите «Сохранить» в&nbsp;редакторе.</p>
+          <h2>{en ? "No saved skills" : "Нет сохранённых скиллов"}</h2>
+          <p>{en ? "Create a skill and use Save in the editor." : "Создайте скилл и нажмите «Сохранить» в редакторе."}</p>
         </div>
       ) : (
         <div className="library-list">
@@ -42,13 +46,13 @@ export function Library({
                 type="button"
                 className="library-item__open"
                 onClick={() => onOpen(pkg)}
-                aria-label={`Открыть ${pkg.title}`}
+                aria-label={`${en ? "Open" : "Открыть"} ${pkg.title}`}
               >
                 <FileText size={21} aria-hidden="true" />
                 <span className="library-item__text">
                   <strong>{pkg.title}</strong>
                   <small>
-                    {platformName[pkg.target]} · {pkg.url}
+                    {en && pkg.target === "generic" ? "Universal" : platformName[pkg.target]} · {pkg.sourceNote || pkg.url}
                   </small>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
@@ -56,7 +60,7 @@ export function Library({
               <button
                 type="button"
                 className="icon-button"
-                aria-label={`Удалить ${pkg.title}`}
+                aria-label={`${en ? "Delete" : "Удалить"} ${pkg.title}`}
                 onClick={() => onDelete(pkg.id)}
               >
                 <Trash2 size={17} />
@@ -65,7 +69,7 @@ export function Library({
           ))}
         </div>
       )}
-      <DeviceSkills />
+      <DeviceSkills language={language} />
     </section>
   );
 }

@@ -1,38 +1,97 @@
-import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, X } from "lucide-react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Moon, Sun } from "lucide-react";
+import { toast, Toaster } from "sonner";
 import type { GenerateInput, SkillPackage } from "../shared/types.ts";
 import { Brand } from "./components/atoms/Brand.tsx";
+import { Button } from "./components/atoms/Button.tsx";
+import { feedbackIcons, Notice, PageSkeleton, type FeedbackTone } from "./components/molecules/Feedback.tsx";
+import { Footer } from "./components/organisms/Footer.tsx";
 import { SourceForm } from "./components/organisms/SourceForm.tsx";
 import { SkillEditor } from "./components/organisms/SkillEditor.tsx";
-import { Library } from "./components/organisms/Library.tsx";
-import { Guide } from "./components/organisms/Guide.tsx";
 import { UpgradeDialog } from "./components/organisms/UpgradeDialog.tsx";
 import { example } from "./lib/example.ts";
 import { readLibrary, writeLibrary } from "./lib/storage.ts";
 import { FREE_SLOTS, libraryLimit } from "./lib/library-limit.ts";
 import { generateSkill, isStaticSite } from "./lib/generate.ts";
+import { loadProductCatalog } from "./lib/catalog-cache.ts";
+import { pageHref, routeFor, type Page } from "./lib/routes.ts";
+import { usePreferences } from "./lib/preferences.ts";
+import { playThemeSound } from "./lib/theme-sound.ts";
 
-type Page = "create" | "library" | "guide";
-function currentPage(): Page {
-  return location.hash === "#library"
-    ? "library"
-    : location.hash === "#guide"
-      ? "guide"
-      : "create";
+const loadLibrary = () => import("./components/organisms/Library.tsx");
+const loadGuide = () => import("./components/organisms/Guide.tsx");
+const loadTemplates = () => import("./components/organisms/ProductCatalog.tsx");
+const Library = lazy(() => loadLibrary().then(({ Library }) => ({ default: Library })));
+const Guide = lazy(() => loadGuide().then(({ Guide }) => ({ default: Guide })));
+const ProductCatalog = lazy(() => loadTemplates().then(({ ProductCatalog }) => ({ default: ProductCatalog })));
+const NotFound = lazy(() => import("./components/organisms/NotFound.tsx").then(({ NotFound }) => ({ default: NotFound })));
+
+const base = import.meta.env.BASE_URL;
+const getPage = () => routeFor(location.pathname, location.hash, base);
+const href = (page: Page) => pageHref(page, location.pathname, base);
+const destinations = [
+  { id: "create", ru: "Конструктор", en: "Builder" },
+  { id: "templates", ru: "Шаблоны", en: "Templates" },
+  { id: "library", ru: "Библиотека", en: "Library" },
+  { id: "guide", ru: "Руководство", en: "Guide" },
+] as const;
+
+function prefetch(page: Page) {
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
+  if (page === "guide") void loadGuide().catch(() => {});
+  if (page === "library") void loadLibrary().catch(() => {});
+  if (page === "templates" && !isStaticSite) {
+    void loadTemplates().catch(() => {});
+    void loadProductCatalog().catch(() => {});
+  }
 }
+
+const toastIcons = {
+  info: <feedbackIcons.info size={17} aria-hidden="true" />,
+  success: <feedbackIcons.success size={17} aria-hidden="true" />,
+  warning: <feedbackIcons.warning size={17} aria-hidden="true" />,
+  error: <feedbackIcons.error size={17} aria-hidden="true" />,
+};
+
+class ScreenBoundary extends Component<{ children: ReactNode; en: boolean }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const { en } = this.props;
+    return (
+      <div className="screen-error">
+        <Notice tone="error" role="alert">
+          <p>{en ? "Could not load this screen. Check your connection and reload." : "Не удалось загрузить экран. Проверьте соединение и обновите страницу."}</p>
+          <Button onClick={() => location.reload()}>{en ? "Reload page" : "Обновить страницу"}</Button>
+        </Notice>
+      </div>
+    );
+  }
+}
+
 export default function App() {
-  const [page, setPage] = useState<Page>(currentPage);
+  const [page, setPage] = useState(getPage);
   const [pkg, setPkg] = useState<SkillPackage>(example);
   const [library, setLibrary] = useState(readLibrary);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [mode, setMode] = useState("structured");
   const [upgrade, setUpgrade] = useState<"last-slot" | "full" | null>(null);
+  const { language, theme, changeLanguage, changeTheme } = usePreferences();
+  const en = language === "en";
   const main = useRef<HTMLElement>(null);
   const controller = useRef<AbortController | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const deleted = useRef<SkillPackage[]>([]);
+  const previousPage = useRef(page);
+  const openingEditor = useRef(false);
+
   useEffect(() => {
     if (!isStaticSite) {
       fetch("/api/health")
@@ -40,17 +99,12 @@ export default function App() {
         .then((data) => setMode(data.mode))
         .catch(() => {});
     }
-    const handle = () => setPage(currentPage());
+    const handle = () => setPage(getPage());
     const pointerFocus = () => {
       document.documentElement.dataset.focusInput = "pointer";
     };
     const keyboardFocus = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNotice("");
-      if (
-        ["Tab", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(
-          event.key,
-        )
-      ) {
+      if (["Tab", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(event.key)) {
         delete document.documentElement.dataset.focusInput;
       }
     };
@@ -62,18 +116,35 @@ export default function App() {
       window.removeEventListener("pointerdown", pointerFocus, true);
       window.removeEventListener("keydown", keyboardFocus, true);
       controller.current?.abort();
-      if (timer.current) clearTimeout(timer.current);
     };
   }, []);
-  function notify(text: string) {
-    setNotice(text);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setNotice(""), 5000);
+
+  useLayoutEffect(() => {
+    if (previousPage.current === page) return;
+    previousPage.current = page;
+    window.scrollTo(0, 0);
+    if (!openingEditor.current) main.current?.focus({ preventScroll: true });
+  }, [page]);
+
+  useEffect(() => {
+    const name = page === "not-found"
+      ? en ? "Page not found" : "Страница не найдена"
+      : destinations.find((entry) => entry.id === page)?.[language];
+    document.title = name ? `${name} — Skills Toolkit` : "Skills Toolkit";
+  }, [en, language, page]);
+
+  function notify(text: string, tone: FeedbackTone = "success") {
+    toast[tone](text, { id: text, duration: tone === "error" || tone === "warning" ? 8500 : 4500 });
   }
   function navigate(next: Page) {
-    location.hash = next === "create" ? "create" : next;
+    const destination = href(next);
+    if (!destination.startsWith("#")) {
+      location.assign(destination);
+      return;
+    }
+    location.hash = destination;
     setPage(next);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo(0, 0);
   }
   async function generate(input: GenerateInput) {
     controller.current?.abort();
@@ -85,20 +156,14 @@ export default function App() {
       const data = await generateSkill(input, abort.signal);
       if (abort.signal.aborted) return;
       setPkg(data);
-      notify(
-        "Скилл готов. Проверьте и отредактируйте инструкции перед скачиванием.",
-      );
+      notify(en ? "Skill ready. Review the instructions before downloading." : "Скилл готов. Проверьте инструкции перед скачиванием.");
       if (window.matchMedia("(max-width: 650px)").matches) {
-        requestAnimationFrame(() =>
-          document
-            .getElementById("result-heading")
-            ?.scrollIntoView({ block: "start" }),
-        );
+        requestAnimationFrame(() => document.getElementById("result-heading")?.scrollIntoView({ block: "start" }));
       }
     } catch (error) {
       if (!abort.signal.aborted)
         setError(
-          error instanceof Error
+          error instanceof Error && error.message
             ? error.message
             : "Сервер недоступен. Проверьте, запущено ли приложение.",
         );
@@ -113,7 +178,8 @@ export default function App() {
       return true;
     } catch {
       notify(
-        "Память браузера заполнена или недоступна. Скачайте ZIP для сохранения.",
+        en ? "Browser storage is unavailable. Download a ZIP to keep your work." : "Хранилище браузера недоступно. Скачайте ZIP, чтобы сохранить работу.",
+        "warning",
       );
       return false;
     }
@@ -133,9 +199,55 @@ export default function App() {
     if (persist([item, ...latest.filter((p) => p.id !== item.id)])) {
       setPkg(item);
       if (limit === "last-slot") setUpgrade(limit);
-      else notify("Скилл сохранён в библиотеке.");
+      else notify(en ? "Skill saved to the library." : "Скилл сохранён в библиотеке.");
     }
   }
+  function openPackage(item: SkillPackage) {
+    controller.current?.abort();
+    setBusy(false);
+    setError("");
+    setPkg(item);
+    openingEditor.current = true;
+    navigate("create");
+    requestAnimationFrame(() => {
+      openingEditor.current = false;
+      const result = document.getElementById("result-heading");
+      result?.focus({ preventScroll: true });
+      if (window.matchMedia("(max-width: 650px)").matches)
+        result?.scrollIntoView({ block: "start" });
+    });
+  }
+  function deletePackage(id: string) {
+    const latest = readLibrary();
+    const index = latest.findIndex((p) => p.id === id);
+    if (index < 0) {
+      setLibrary(latest);
+      return;
+    }
+    const removed = latest[index];
+    if (!persist(latest.filter((p) => p.id !== id))) return;
+
+    toast.info(en ? "Removed from the library." : "Скилл удалён из библиотеки.", {
+      id: `deleted-${id}`,
+      duration: 8000,
+      action: {
+        label: en ? "Undo" : "Отменить",
+        onClick: () => {
+          const items = readLibrary();
+          if (items.some((p) => p.id === id)) return;
+          if (libraryLimit(items, id) === "full") {
+            notify(en ? "Free a library slot before restoring this skill." : "Освободите место в библиотеке, чтобы вернуть скилл.", "warning");
+            return;
+          }
+          items.splice(Math.min(index, items.length), 0, removed);
+          if (persist(items)) notify(en ? "Skill restored." : "Скилл восстановлен.");
+        },
+      },
+    });
+  }
+  const themeLabel = theme === "dark"
+    ? en ? "Switch to light theme" : "Включить светлую тему"
+    : en ? "Switch to dark theme" : "Включить тёмную тему";
   return (
     <>
       <a
@@ -147,111 +259,117 @@ export default function App() {
           main.current?.scrollIntoView();
         }}
       >
-        Перейти к содержимому
+        {en ? "Skip to content" : "Перейти к содержимому"}
       </a>
       <header className="site-header">
-        <Brand />
-        <nav aria-label="Основная навигация">
-          {(
-            [
-              { id: "create", label: "Конструктор" },
-              { id: "library", label: "Библиотека" },
-              { id: "guide", label: "Установка" },
-            ] as const
-          ).map((item) => (
+        <Brand href={href("create")} language={language} />
+        <nav aria-label={en ? "Main navigation" : "Основная навигация"}>
+          {destinations.filter(({ id }) => !isStaticSite || id !== "templates").map((item) => (
             <a
-              href={`#${item.id}`}
+              href={href(item.id)}
               key={item.id}
               aria-current={page === item.id ? "page" : undefined}
+              onMouseEnter={() => prefetch(item.id)}
+              onFocus={() => prefetch(item.id)}
+              onTouchStart={() => prefetch(item.id)}
             >
-              {item.label}
+              {item[language]}
             </a>
           ))}
         </nav>
-        <a
-          className="library-meter"
-          href="#library"
-          aria-label={`Библиотека, занято ${library.length} из ${FREE_SLOTS} бесплатных мест`}
-        >
-          {library.length} / {FREE_SLOTS}
-        </a>
+        <div className="site-header__controls">
+          <button
+            className="site-setting"
+            type="button"
+            role="switch"
+            aria-checked={theme === "dark"}
+            aria-label={en ? "Dark theme" : "Тёмная тема"}
+            title={themeLabel}
+            onClick={() => {
+              const next = theme === "dark" ? "light" : "dark";
+              playThemeSound(next);
+              changeTheme(next);
+            }}
+          >
+            <Sun size={18} aria-hidden="true" data-show={theme === "light"} />
+            <Moon size={18} aria-hidden="true" data-show={theme === "dark"} />
+          </button>
+          <button
+            className="site-setting"
+            type="button"
+            aria-label={en ? "Переключить на русский" : "Switch to English"}
+            lang={en ? "ru" : "en"}
+            title={en ? "Переключить на русский" : "Switch to English"}
+            onClick={() => changeLanguage(en ? "ru" : "en")}
+          >
+            {en ? "EN" : "RU"}
+          </button>
+          <a
+            className="library-meter"
+            href={href("library")}
+            aria-label={en ? `Library, ${library.length} of ${FREE_SLOTS} free slots used` : `Библиотека, занято ${library.length} из ${FREE_SLOTS} бесплатных мест`}
+            onMouseEnter={() => prefetch("library")}
+            onFocus={() => prefetch("library")}
+          >
+            {library.length} / {FREE_SLOTS}
+          </a>
+        </div>
       </header>
       <main id="main" className="main-shell" ref={main} tabIndex={-1}>
-        {page === "create" ? (
-          <>
-            <section className="create-heading">
-              <h1>Конструктор скиллов</h1>
-              <p>
-                Соберите скилл из&nbsp;материалов сайта. Готовые инструкции
-                можно отредактировать и&nbsp;скачать.
-              </p>
-            </section>
-            <div className="workspace">
-              <SourceForm
-                busy={busy}
-                onGenerate={generate}
-                onCancel={() => {
-                  controller.current?.abort();
-                  setBusy(false);
-                  notify("Ожидание отменено. Предыдущий результат сохранён.");
-                }}
-                error={error}
-                mode={mode}
-              />
-              <SkillEditor
-                key={pkg.id}
-                pkg={pkg}
-                onEdit={(path, value) =>
-                  setPkg((current) => ({
-                    ...current,
-                    files: { ...current.files, [path]: value },
-                  }))
-                }
-                onSave={save}
-                busy={busy}
-                onNotice={notify}
-              />
-            </div>
-          </>
-        ) : page === "library" ? (
-          <Library
-            items={library}
-            onOpen={(item) => {
-              setPkg(item);
-              navigate("create");
-            }}
-            onDelete={(id) => {
-              const old = library;
-              if (persist(library.filter((p) => p.id !== id))) {
-                notify("Удалено из библиотеки.");
-                deleted.current = old;
-              }
-            }}
-            onCreate={() => navigate("create")}
-          />
-        ) : (
-          <Guide onCreate={() => navigate("create")} />
-        )}
+        <ScreenBoundary key={page} en={en}>
+        <Suspense fallback={<PageSkeleton label={en ? "Loading page" : "Загрузка страницы"} />}>
+          {page === "create" ? (
+            <>
+              <section className="create-heading">
+                <h1>{en ? "Skill builder" : "Конструктор скиллов"}</h1>
+                <p>{en ? "Turn a web page into a skill you can edit and download." : "Соберите скилл из материалов сайта. Готовые инструкции можно отредактировать и скачать."}</p>
+              </section>
+              <div className="workspace">
+                <SourceForm
+                  busy={busy}
+                  onGenerate={generate}
+                  onCancel={() => {
+                    controller.current?.abort();
+                    setBusy(false);
+                    notify(en ? "Stopped. Your previous result is still open." : "Сборка остановлена. Предыдущий результат открыт.", "info");
+                  }}
+                  error={error}
+                  mode={mode}
+                  language={language}
+                />
+                <SkillEditor
+                  key={pkg.id}
+                  pkg={pkg}
+                  onEdit={(path, value) =>
+                    setPkg((current) => ({
+                      ...current,
+                      files: { ...current.files, [path]: value },
+                    }))
+                  }
+                  onSave={save}
+                  busy={busy}
+                  onNotice={notify}
+                  language={language}
+                  guideHref={href("guide")}
+                />
+              </div>
+            </>
+          ) : page === "library" ? (
+            <Library items={library} onOpen={openPackage} onDelete={deletePackage} onCreate={() => navigate("create")} language={language} />
+          ) : page === "templates" ? (
+            <ProductCatalog onOpen={openPackage} language={language} />
+          ) : page === "guide" ? (
+            <Guide onCreate={() => navigate("create")} language={language} />
+          ) : (
+            <NotFound onCreate={() => navigate("create")} language={language} path={location.pathname === base ? location.hash : location.pathname} />
+          )}
+        </Suspense>
+        </ScreenBoundary>
       </main>
-      <footer className="site-footer">
-        <span>Skills Toolkit</span>
-        <a href="#guide">
-          <BookOpen size={14} /> Руководство
-        </a>
-        <span className="footer-credit">
-          Вдохновлено{" "}
-          <a
-            href="https://drams.framer.website/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Drams
-          </a>{" "}
-          и Дитером Рамсом.
-        </span>
-      </footer>
+      <Footer language={language} showTemplates={!isStaticSite} />
       {upgrade && (
         <UpgradeDialog
+          language={language}
           lastSlot={upgrade === "last-slot"}
           onClose={() => setUpgrade(null)}
           onLibrary={() => {
@@ -260,28 +378,19 @@ export default function App() {
           }}
         />
       )}
-      {notice && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          <span>{notice}</span>
-          {notice === "Удалено из библиотеки." && (
-            <button
-              onClick={() => {
-                persist(deleted.current);
-                setNotice("Удаление отменено.");
-              }}
-            >
-              Отменить
-            </button>
-          )}
-          <button
-            aria-label="Закрыть уведомление"
-            onClick={() => setNotice("")}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      <Toaster
+        containerAriaLabel={en ? "Notifications" : "Уведомления"}
+        className="toolkit-toaster"
+        theme={theme}
+        closeButton
+        visibleToasts={3}
+        icons={toastIcons}
+        mobileOffset={{ bottom: "max(14px, env(safe-area-inset-bottom))" }}
+        toastOptions={{
+          className: "toolkit-toast",
+          closeButtonAriaLabel: en ? "Dismiss notification" : "Закрыть уведомление",
+        }}
+      />
     </>
   );
 }

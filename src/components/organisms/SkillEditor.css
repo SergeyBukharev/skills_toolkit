@@ -1,0 +1,153 @@
+.editor-tabs {
+  --tab-gap: 3px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tab-gap);
+  inline-size: min(100%, 21rem);
+  padding: var(--tab-gap);
+  border-radius: 8px;
+  background: var(--control);
+  isolation: isolate;
+}
+
+.editor-tabs__tab {
+  min-block-size: 44px;
+  padding: 0.35rem 0.375rem;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  font-weight: 560;
+}
+
+.editor-tabs__tab[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.editor-tabs__tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.editor-tabs__indicator {
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--tab-gap);
+  inset-inline-start: var(--tab-gap);
+  inline-size: calc((100% - 4 * var(--tab-gap)) / 3);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--panel);
+  pointer-events: none;
+}
+
+.editor-tabs[data-selected="1"] .editor-tabs__indicator {
+  transform: translateX(calc(100% + var(--tab-gap)));
+}
+
+.editor-tabs[data-selected="2"] .editor-tabs__indicator {
+  transform: translateX(calc(200% + 2 * var(--tab-gap)));
+}
+
+.editor-copy {
+  position: relative;
+}
+
+.editor-copy__button {
+  display: grid;
+  place-items: center;
+}
+
+.editor-copy__button > svg {
+  grid-area: 1 / 1;
+}
+
+.editor-copy__check,
+.editor-copy__button[data-copied="true"] .editor-copy__icon {
+  opacity: 0;
+}
+
+.editor-copy__button[data-copied="true"] .editor-copy__check {
+  opacity: 1;
+  color: var(--tone-success);
+}
+
+.editor-copy__status {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  inset-block-start: 100%;
+  padding: 0.25rem 0.5rem;
+  background: var(--surface-float);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow-float);
+  color: var(--tone-success);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.editor-copy__status:empty {
+  opacity: 0;
+}
+
+.markdown-preview .editor-preview-skeleton {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--muted);
+}
+
+.editor-preview-skeleton .skeleton {
+  max-inline-size: 35rem;
+}
+
+.editor-preview-skeleton .skeleton:last-child {
+  inline-size: 70%;
+}
+
+.result-warnings > .notice {
+  margin-block-start: 0.5rem;
+}
+
+.result-warnings .notice ul {
+  margin: 0;
+}
+
+.result-panel .editor-status {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+}
+
+.result-panel .result-warnings {
+  color: var(--tone-warning);
+}
+
+:root[data-theme="dark"] .export-format select {
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editor-tabs__tab[aria-selected="false"]:hover {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .editor-tabs[data-animate="true"] .editor-tabs__indicator {
+    transition: transform var(--motion-fast) var(--motion-out);
+  }
+
+  .editor-copy__button > svg,
+  .editor-copy__status {
+    transition: opacity var(--motion-fast) var(--motion-out);
+  }
+}
+
+@media (forced-colors: active) {
+  .editor-tabs__tab[aria-selected="true"] {
+    color: Highlight;
+    text-decoration: underline;
+  }
+}

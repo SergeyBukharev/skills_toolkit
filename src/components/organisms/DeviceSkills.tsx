@@ -3,6 +3,8 @@ import { Search } from "lucide-react";
 import { isStaticSite } from "../../lib/generate.ts";
 import { Button } from "../atoms/Button.tsx";
 import { Field } from "../molecules/Field.tsx";
+import { Notice, Skeleton } from "../molecules/Feedback.tsx";
+import type { Language } from "../../lib/preferences.ts";
 
 type DeviceSkill = {
   name: string;
@@ -32,12 +34,14 @@ function parseInventory(value: unknown): Inventory {
   return { scannedAt, skills };
 }
 
-export function DeviceSkills() {
+export function DeviceSkills({ language = "ru" }: { language?: Language }) {
+  const en = language === "en";
   const [inventory, setInventory] = useState<Inventory | null>(null);
+  const [loading, setLoading] = useState(!isStaticSite);
   const [query, setQuery] = useState("");
   const [showCopies, setShowCopies] = useState(false);
   const [visible, setVisible] = useState(pageSize);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   useEffect(() => {
     if (isStaticSite) return;
     const controller = new AbortController();
@@ -48,7 +52,10 @@ export function DeviceSkills() {
       .then(async (response) => {
         if (response.ok) setInventory(parseInventory(await response.json()));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, []);
 
@@ -63,11 +70,9 @@ export function DeviceSkills() {
       setQuery("");
       setShowCopies(false);
       setVisible(pageSize);
-      setError("");
+      setError(false);
     } catch {
-      setError(
-        "Не удалось прочитать список. Выберите файл installed-skills.json размером до 5 МБ.",
-      );
+      setError(true);
     }
   }
 
@@ -86,17 +91,21 @@ export function DeviceSkills() {
   return (
     <details className="device-skills">
       <summary>
-        Скиллы на устройстве {inventory && <span>{installedCount}</span>}
+        {en ? "Skills on this device" : "Скиллы на устройстве"} {inventory && <span>{installedCount}</span>}
       </summary>
       <div className="device-skills__body">
         {scannedAt && !Number.isNaN(scannedAt.valueOf()) && (
           <p className="muted">
-            В каталогах агентов · список от {scannedAt.toLocaleDateString("ru")}
+            {en ? "Agent folders · scanned" : "В каталогах агентов · список от"} {scannedAt.toLocaleDateString(language)}
           </p>
         )}
-        {inventory ? (
+        {loading ? (
+          <div role="status" aria-label={en ? "Loading local skills" : "Загрузка локальных скиллов"}>
+            <Skeleton className="page-skeleton__line" />
+          </div>
+        ) : inventory ? (
           <>
-            <Field label="Поиск по установленным скиллам">
+            <Field label={en ? "Search installed skills" : "Поиск по установленным скиллам"}>
               {(id) => (
                 <div className="input-icon">
                   <Search size={16} aria-hidden="true" />
@@ -122,7 +131,7 @@ export function DeviceSkills() {
                     setVisible(pageSize);
                   }}
                 />
-                Включить копии и другие локальные файлы ({otherCount})
+                {en ? "Include copies and other local files" : "Включить копии и другие локальные файлы"} ({otherCount})
               </label>
             )}
             {matches.length ? (
@@ -136,24 +145,23 @@ export function DeviceSkills() {
                 ))}
               </ul>
             ) : (
-              <p role="status">Ничего не найдено.</p>
+              <p role="status">{en ? "No skills found." : "Ничего не найдено."}</p>
             )}
             {matches.length > visible && (
               <Button
                 type="button"
                 onClick={() => setVisible(visible + pageSize)}
               >
-                Показать ещё ({matches.length - visible})
+                {en ? "Show more" : "Показать ещё"} ({matches.length - visible})
               </Button>
             )}
           </>
         ) : (
           <>
             <p>
-              Выберите локальный файл списка. Браузер прочитает его на
-              устройстве.
+              {en ? "Choose a local inventory file. It is read on your device." : "Выберите локальный файл списка. Браузер прочитает его на устройстве."}
             </p>
-            <Field label="Файл списка скиллов">
+            <Field label={en ? "Skill inventory file" : "Файл списка скиллов"}>
               {(id) => (
                 <input
                   id={id}
@@ -166,9 +174,9 @@ export function DeviceSkills() {
           </>
         )}
         {error && (
-          <p className="error-message" role="alert">
-            {error}
-          </p>
+          <Notice tone="error" role="alert" onDismiss={() => setError(false)} dismissLabel={en ? "Dismiss error" : "Закрыть ошибку"}>
+            {en ? "Could not read the list. Choose an installed-skills.json file under 5 MB." : "Не удалось прочитать список. Выберите файл installed-skills.json размером до 5 МБ."}
+          </Notice>
         )}
       </div>
     </details>

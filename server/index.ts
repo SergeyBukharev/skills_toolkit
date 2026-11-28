@@ -28,15 +28,22 @@ app.get("/sitemap.xml", (_req, res) =>
     ),
 );
 const production = process.argv.includes("--production");
+const isHomePath = (pathname: string) => pathname === "/" || pathname === "/index.html";
 if (production) {
-  app.use(express.static(path.join(root, "dist"), { index: false }));
+  const dist = path.join(root, "dist");
+  app.use("/assets", express.static(path.join(dist, "assets"), {
+    index: false, immutable: true, maxAge: "1y",
+  }));
+  const servePublic = express.static(dist, { index: false });
+  app.use((req, res, next) => {
+    if (req.path.endsWith(".html")) next();
+    else servePublic(req, res, next);
+  });
   app.get(/.*/, async (req, res) => {
-    if (req.path !== "/") {
-      res.status(404).send("Страница не найдена");
-      return;
-    }
-    const html = await readFile(path.join(root, "dist/index.html"), "utf8");
-    res.type("html").send(html.replaceAll("__SITE_URL__", escape(origin)));
+    const home = isHomePath(req.path);
+    const html = await readFile(path.join(dist, home ? "index.html" : "404.html"), "utf8");
+    res.set("Cache-Control", "no-cache").status(home ? 200 : 404)
+      .type("html").send(html.replaceAll("__SITE_URL__", escape(origin)));
   });
 } else {
   const { createServer } = await import("vite");
@@ -48,13 +55,15 @@ if (production) {
   app.use(vite.middlewares);
   app.get(/.*/, async (req, res, next) => {
     try {
-      const html = await readFile(path.join(root, "index.html"), "utf8");
+      const home = isHomePath(req.path);
+      const html = await readFile(path.join(root, home ? "index.html" : "404.html"), "utf8");
       res
+        .status(home ? 200 : 404)
         .type("html")
         .send(
           await vite.transformIndexHtml(
-            req.originalUrl,
-            html.replaceAll("__SITE_URL__", escape(origin)),
+            home ? req.originalUrl : "/404.html",
+            html.replaceAll("__SITE_URL__", escape(origin)).replaceAll("%BASE_URL%", "/"),
           ),
         );
     } catch (error) {

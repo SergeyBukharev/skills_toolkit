@@ -2,6 +2,8 @@ import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { Button } from "../atoms/Button.tsx";
 import { FREE_SLOTS } from "../../lib/library-limit.ts";
+import { Notice } from "../molecules/Feedback.tsx";
+import type { Language } from "../../lib/preferences.ts";
 import "./UpgradeDialog.css";
 
 function AccessPass() {
@@ -97,11 +99,14 @@ export function UpgradeDialog({
   lastSlot,
   onClose,
   onLibrary,
+  language = "ru",
 }: {
   lastSlot: boolean;
   onClose: () => void;
   onLibrary: () => void;
+  language?: Language;
 }) {
+  const en = language === "en";
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const description = useId();
@@ -132,7 +137,7 @@ export function UpgradeDialog({
           <button
             type="button"
             className="icon-button"
-            aria-label="Закрыть окно тарифа"
+            aria-label={en ? "Close plan dialog" : "Закрыть окно тарифа"}
             onClick={onClose}
           >
             <X size={18} />
@@ -140,22 +145,21 @@ export function UpgradeDialog({
         </div>
         <div className="upgrade-dialog__body">
           <p className="upgrade-dialog__meter">
-            Бесплатная библиотека · {FREE_SLOTS} из {FREE_SLOTS}
+            {en ? "Free library" : "Бесплатная библиотека"} · {FREE_SLOTS} {en ? "of" : "из"} {FREE_SLOTS}
           </p>
           <h2 id={title}>
-            {lastSlot ? "Десятый скилл сохранён" : "Библиотека заполнена"}
+            {lastSlot ? (en ? "Tenth skill saved" : "Десятый скилл сохранён") : (en ? "Library is full" : "Библиотека заполнена")}
           </h2>
-          <p id={description}>
-            В бесплатной библиотеке {FREE_SLOTS} мест. Освободите место или
-            скачайте новый скилл в Markdown или ZIP.
-          </p>
+          <Notice id={description} className="upgrade-dialog__notice" tone={lastSlot ? "info" : "warning"}>
+            {en ? `The free library holds ${FREE_SLOTS} skills. Free a slot or download this skill as Markdown or ZIP.` : `В бесплатной библиотеке ${FREE_SLOTS} мест. Освободите место или скачайте скилл в Markdown или ZIP.`}
+          </Notice>
           <div className="upgrade-dialog__actions">
             <Button variant="dark" onClick={onLibrary}>
-              Открыть библиотеку
+              {en ? "Open library" : "Открыть библиотеку"}
             </Button>
-            <Button onClick={onClose}>К редактору</Button>
+            <Button onClick={onClose}>{en ? "Back to editor" : "К редактору"}</Button>
           </div>
-          <small>Подключение Pro пока недоступно.</small>
+          <small>{en ? "Pro is currently unavailable." : "Подключение Pro пока недоступно."}</small>
         </div>
       </div>
     </dialog>

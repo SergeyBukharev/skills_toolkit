@@ -10,6 +10,19 @@ const inventoryFile = new URL(
 );
 const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const localAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+const catalogFolder = new URL("../.local/product-skills/", import.meta.url);
+
+const localRequest: express.RequestHandler = (req, res, next) => {
+  if (
+    !localAddresses.has(req.socket.remoteAddress ?? "") ||
+    !localHost.test(req.get("host") ?? "") ||
+    req.get("sec-fetch-site") !== "same-origin"
+  ) {
+    res.sendStatus(403);
+    return;
+  }
+  next();
+};
 
 export function createApp(
   readInventory = () => readFile(inventoryFile, "utf8"),
@@ -39,19 +52,78 @@ export function createApp(
   app.get("/api/health", (_req, res) =>
     res.json({ ok: true, mode: process.env.AI_API_KEY ? "ai" : "structured" }),
   );
-  app.get("/api/installed-skills", async (req, res) => {
-    if (
-      !localAddresses.has(req.socket.remoteAddress ?? "") ||
-      !localHost.test(req.get("host") ?? "") ||
-      req.get("sec-fetch-site") !== "same-origin"
-    ) {
-      res.sendStatus(403);
-      return;
-    }
+  app.get("/api/installed-skills", localRequest, async (_req, res) => {
     try {
       res.type("json").send(await readInventory());
     } catch {
       res.status(404).json({ error: "Локальный список не найден." });
+    }
+  });
+  app.get("/api/product-skills", localRequest, async (_req, res) => {
+    try {
+      res
+        .type("json")
+        .send(await readFile(new URL("catalog.json", catalogFolder), "utf8"));
+    } catch {
+      res.status(404).json({ error: "Локальный каталог ещё не собран." });
+    }
+  });
+  app.get("/api/product-skills/download", localRequest, async (_req, res) => {
+    try {
+      const archive = await readFile(
+        new URL("product-thinking-skills.zip", catalogFolder),
+      );
+      res.attachment("product-thinking-skills.zip").send(archive);
+    } catch {
+      res.status(404).json({ error: "Архив каталога не найден." });
+    }
+  });
+  app.get(
+    "/api/product-skills/mega-download",
+    localRequest,
+    async (_req, res) => {
+      try {
+        const archive = await readFile(
+          new URL("lean-agile-mindset-skill.zip", catalogFolder),
+        );
+        res.attachment("lean-agile-mindset-skill.zip").send(archive);
+      } catch {
+        res.status(404).json({ error: "Архив мегаскилла не найден." });
+      }
+    },
+  );
+  app.get("/api/product-skills/mega", localRequest, async (_req, res) => {
+    try {
+      res
+        .type("json")
+        .send(
+          await readFile(new URL("mega-package.json", catalogFolder), "utf8"),
+        );
+    } catch {
+      res.status(404).json({ error: "Мегаскилл не найден." });
+    }
+  });
+  app.get("/api/product-skills/:slug", localRequest, async (req, res) => {
+    const slug = req.params.slug;
+    if (
+      typeof slug !== "string" ||
+      slug.length > 64 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+    ) {
+      res.sendStatus(404);
+      return;
+    }
+    try {
+      res
+        .type("json")
+        .send(
+          await readFile(
+            new URL(`packages/${slug}.json`, catalogFolder),
+            "utf8",
+          ),
+        );
+    } catch {
+      res.status(404).json({ error: "Шаблон не найден." });
     }
   });
   app.post("/api/generate", async (req, res) => {

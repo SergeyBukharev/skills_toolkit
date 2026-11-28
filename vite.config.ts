@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 
 const escapeXml = (text: string) =>
   text
@@ -34,7 +35,16 @@ export default defineConfig(({ mode }) => {
   return {
     base: pages ? siteUrl.pathname : "/",
     plugins: [react(), ...(pages ? [pagesMetadata(siteUrl)] : [])],
-    build: { outDir: pages ? "dist-pages" : "dist", sourcemap: false },
+    build: {
+      outDir: pages ? "dist-pages" : "dist",
+      sourcemap: false,
+      rollupOptions: {
+        input: {
+          index: fileURLToPath(new URL("./index.html", import.meta.url)),
+          notFound: fileURLToPath(new URL("./404.html", import.meta.url)),
+        },
+      },
+    },
     server: {
       host: "127.0.0.1",
       fs: {

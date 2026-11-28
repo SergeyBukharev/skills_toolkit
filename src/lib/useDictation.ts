@@ -10,6 +10,18 @@ import {
 } from "./dictation.ts";
 
 type Phase = "idle" | "requesting" | "listening" | "processing";
+type Notice =
+  | "permission"
+  | "noMicrophone"
+  | "noSpeech"
+  | "network"
+  | "recognitionFailed"
+  | "fieldFull"
+  | "inserted"
+  | "unsupported"
+  | "noField"
+  | "startFailed"
+  | "stopped";
 type Selection = { value: string; start: number; end: number };
 type PendingKey = { timer: number; field?: DictationField; key: string };
 type Session = {
@@ -29,27 +41,32 @@ const readSelection = (field: DictationField): Selection => ({
   end: field.selectionEnd ?? field.value.length,
 });
 
-function recognitionError(error: string) {
+function recognitionError(error: string): Notice {
   if (error === "not-allowed" || error === "service-not-allowed")
-    return "Разрешите доступ к микрофону в настройках браузера.";
-  if (error === "audio-capture") return "Браузер не нашёл микрофон.";
-  if (error === "no-speech") return "Речь не распознана. Попробуйте ещё раз.";
-  if (error === "network") return "Сервис распознавания речи недоступен.";
-  return "Не удалось распознать речь. Попробуйте ещё раз.";
+    return "permission";
+  if (error === "audio-capture") return "noMicrophone";
+  if (error === "no-speech") return "noSpeech";
+  if (error === "network") return "network";
+  return "recognitionFailed";
 }
 
-export function useDictation(disabled: boolean) {
+export function useDictation(disabled: boolean, language: "ru" | "en") {
   const [phase, setPhase] = useState<Phase>("idle");
   const [preview, setPreview] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const languageRef = useRef(language);
   const lastField = useRef<DictationField | null>(null);
   const session = useRef<Session | null>(null);
   const pending = useRef<PendingKey | null>(null);
   const held = useRef(false);
 
   useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 5500);
+    const timer = window.setTimeout(() => setNotice(null), 5500);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -61,7 +78,7 @@ export function useDictation(disabled: boolean) {
     return usableField(fallback) ? fallback : null;
   }
 
-  function finish(current: Session, error?: string) {
+  function finish(current: Session, error?: Notice) {
     if (session.current !== current) return;
     session.current = null;
     window.clearTimeout(current.watchdog);
@@ -74,7 +91,7 @@ export function useDictation(disabled: boolean) {
     const { field } = current;
     if (!field.isConnected || !usableField(field)) return;
     if (!current.final.trim()) {
-      setNotice("Речь не распознана. Попробуйте ещё раз.");
+      setNotice("noSpeech");
       return;
     }
     const initial = current.selection;
@@ -88,7 +105,7 @@ export function useDictation(disabled: boolean) {
       field.maxLength,
     );
     if (!transcript.inserted) {
-      setNotice("В поле больше нет места для текста.");
+      setNotice("fieldFull");
       return;
     }
     writeField(field, start, end, transcript.inserted);
@@ -101,20 +118,18 @@ export function useDictation(disabled: boolean) {
         { duration: 540, easing: "cubic-bezier(.2,0,0,1)" },
       );
     }
-    setNotice("Текст вставлен.");
+    setNotice("inserted");
   }
 
   function start(field: DictationField | null, source: Session["source"]) {
     if (disabled || session.current) return;
     const Constructor = recognitionConstructor();
     if (!Constructor) {
-      setNotice(
-        "Диктовка недоступна в этом браузере. Поля можно заполнять с клавиатуры.",
-      );
+      setNotice("unsupported");
       return;
     }
     if (!field) {
-      setNotice("Откройте или выберите текстовое поле для диктовки.");
+      setNotice("noField");
       return;
     }
     const recognition = new Constructor();
@@ -127,7 +142,7 @@ export function useDictation(disabled: boolean) {
       stopping: false,
     };
     session.current = current;
-    recognition.lang = "ru-RU";
+    recognition.lang = languageRef.current === "en" ? "en-US" : "ru-RU";
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onstart = () => {
@@ -151,13 +166,13 @@ export function useDictation(disabled: boolean) {
           : recognitionError(error),
       );
     recognition.onend = () => finish(current);
-    setNotice("");
+    setNotice(null);
     setPreview("");
     setPhase("requesting");
     try {
       recognition.start();
     } catch {
-      finish(current, "Микрофон недоступен. Попробуйте кнопку диктовки.");
+      finish(current, "startFailed");
     }
   }
 
@@ -203,10 +218,10 @@ export function useDictation(disabled: boolean) {
       if (event.key === "Escape") {
         if (session.current) {
           const current = session.current;
-          finish(current, "Диктовка остановлена.");
+          finish(current, "stopped");
           current.recognition.abort();
         } else {
-          setNotice("");
+          setNotice(null);
         }
         return;
       }
@@ -293,7 +308,7 @@ export function useDictation(disabled: boolean) {
     phase: disabled ? "idle" : phase,
     preview: disabled ? "" : preview,
     notice,
-    dismissNotice: () => setNotice(""),
+    dismissNotice: () => setNotice(null),
     toggle(prepareField?: () => DictationField | null) {
       if (session.current) stop();
       else start(prepareField ? prepareField() : targetField(), "button");

@@ -1,6 +1,6 @@
-export function Brand() {
+export function Brand({ href = "#", language = "ru" }: { href?: string; language?: "ru" | "en" }) {
   return (
-    <a className="brand" href="#" aria-label="Skills Toolkit — главная">
+    <a className="brand" href={href} aria-label={language === "en" ? "Skills Toolkit home" : "Skills Toolkit — главная"}>
       <img
         src={`${import.meta.env.BASE_URL}logo.svg`}
         width="36"

@@ -122,7 +122,9 @@ function installationGuide(
       adapters && "### Субагенты",
       adapters,
       "## Происхождение",
-      `Исходный URL: ${pkg.url}\nСоздано: ${pkg.createdAt}\nРежим: ${pkg.mode}\nСтраниц: ${pkg.pages.length}`,
+      pkg.sourceNote
+        ? `Исходная заметка: ${pkg.sourceNote}\nСоздано: ${pkg.createdAt}\nИсточники и ограничения: references/sources.md`
+        : `Исходный URL: ${pkg.url}\nСоздано: ${pkg.createdAt}\nРежим: ${pkg.mode}\nСтраниц: ${pkg.pages.length}`,
       "Перед применением проверьте источники и соответствие инструкций вашей задаче.",
     ]
       .filter(Boolean)

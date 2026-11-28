@@ -1,28 +1,39 @@
 import { useId } from "react";
 
-const depths = [
-  { value: 1, label: "1\u00a0страница" },
-  { value: 3, label: "3\u00a0страницы" },
-  { value: 6, label: "6\u00a0страниц" },
-] as const;
-type Depth = (typeof depths)[number]["value"];
+const depths = [1, 3, 6] as const;
+type Depth = (typeof depths)[number];
+const copy = {
+  ru: {
+    legend: "Глубина исследования",
+    hint: "Лимит включает исходную страницу.",
+    units: { 1: "страница", 3: "страницы", 6: "страниц" },
+  },
+  en: {
+    legend: "Research depth",
+    hint: "The limit includes the starting page.",
+    units: { 1: "page", 3: "pages", 6: "pages" },
+  },
+};
 
 export function DepthSelector({
   value,
   onChange,
+  language = "ru",
 }: {
   value: Depth;
   onChange: (value: Depth) => void;
+  language?: "ru" | "en";
 }) {
   const hint = useId();
+  const t = copy[language];
   return (
     <fieldset className="depth-selector" aria-describedby={hint}>
-      <legend>Глубина исследования</legend>
+      <legend>{t.legend}</legend>
       <p id={hint} className="field__hint">
-        Лимит включает исходную страницу.
+        {t.hint}
       </p>
       <div className="depth-selector__track">
-        {depths.map(({ value: depth, label }) => (
+        {depths.map((depth) => (
           <label key={depth}>
             <input
               type="radio"
@@ -31,7 +42,7 @@ export function DepthSelector({
               checked={value === depth}
               onChange={() => onChange(depth)}
             />
-            <span>{label}</span>
+            <span>{depth}&nbsp;{t.units[depth]}</span>
           </label>
         ))}
       </div>

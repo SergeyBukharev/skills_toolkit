@@ -33,10 +33,32 @@ export interface SkillPackage {
   url: string;
   createdAt: string;
   target: Target;
-  mode: "structured" | "ai" | "example";
+  mode: "structured" | "ai" | "example" | "template";
+  sourceNote?: string;
   pages: SourcePage[];
   warnings: string[];
   files: Record<string, string>;
   includeAgents: boolean;
   subagentRole?: SubagentRole;
+}
+
+export interface CatalogEntry {
+  id: number;
+  slug: string;
+  title: string;
+  categories: string[];
+  description: string;
+}
+
+export interface CatalogBranch {
+  title: string;
+  id?: number;
+  children: CatalogBranch[];
+}
+
+export interface CatalogSection {
+  title: string;
+  description?: string;
+  groups: { title: string; ids: number[] }[];
+  tree: CatalogBranch[];
 }

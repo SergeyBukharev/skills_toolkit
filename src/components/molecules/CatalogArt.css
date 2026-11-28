@@ -1,0 +1,23 @@
+.catalog-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 104px;
+  overflow: hidden;
+  color: #252622;
+  background: white;
+  isolation: isolate;
+}
+.catalog-art svg,
+.catalog-art canvas {
+  width: 150px;
+  height: 112px;
+}
+.catalog-art canvas {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
