@@ -8,6 +8,7 @@ test("root and GitHub Pages routes preserve the editor and recover from an unkno
   assert.equal(pageHref("terms", "/skills_toolkit/missing", "/skills_toolkit/"), "/skills_toolkit/#terms");
   assert.equal(routeFor("/skills_toolkit/", "#guide", "/skills_toolkit/"), "guide");
   assert.equal(routeFor("/skills_toolkit/", "#tour", "/skills_toolkit/"), "tour");
+  assert.equal(routeFor("/skills_toolkit/", "#telegram", "/skills_toolkit/"), "telegram");
   assert.equal(routeFor("/skills_toolkit/index.html", "#guide", "/skills_toolkit/"), "guide");
   assert.equal(routeFor("/skills_toolkit", "#library", "/skills_toolkit/"), "library");
   assert.equal(routeFor("/", "#missing", "/"), "not-found");
@@ -20,6 +21,7 @@ test("root and GitHub Pages routes preserve the editor and recover from an unkno
 test("public template pages and shared drafts work under a Pages base path", () => {
   const base = "/skills_toolkit/";
   assert.equal(pageHref("templates", base, base), "/skills_toolkit/templates/");
+  assert.equal(pageHref("telegram", base + "templates/", base), "/skills_toolkit/#telegram");
   assert.equal(routeFor("/skills_toolkit/templates/", "", base), "templates");
   assert.equal(routeFor("/skills_toolkit/templates/kanban-flow-design/", "", base), "template-detail");
   assert.equal(routeFor("/skills_toolkit/templates/unknown/", "", base), "not-found");

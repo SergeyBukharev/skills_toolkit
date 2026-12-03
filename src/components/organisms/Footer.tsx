@@ -15,6 +15,7 @@ const text = {
     navigation: "Навигация в подвале",
     create: "Конструктор",
     templates: "Шаблоны",
+    telegram: "Telegram-бот",
     library: "Библиотека",
     guide: "Руководство",
     top: "Наверх",
@@ -23,6 +24,7 @@ const text = {
     navigation: "Footer navigation",
     create: "Builder",
     templates: "Templates",
+    telegram: "Telegram bot",
     library: "Library",
     guide: "Guide",
     top: "Back to top",
@@ -35,6 +37,7 @@ export function Footer({ language = "ru" }: { language?: "ru" | "en" }) {
   const links: { route: Page; label: string }[] = [
     { route: "create", label: copy.create },
     { route: "templates", label: copy.templates },
+    { route: "telegram", label: copy.telegram },
     { route: "library", label: copy.library },
     { route: "guide", label: copy.guide },
   ];

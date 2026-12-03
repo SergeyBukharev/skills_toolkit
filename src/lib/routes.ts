@@ -1,6 +1,6 @@
 import { isPublicCatalogPath, publicCatalogPath, publicTemplateForEditor, publicTemplateForPath } from "../../shared/public-templates.ts";
 
-const pages = ["create", "library", "guide", "templates", "tour", "terms"] as const;
+const pages = ["create", "library", "guide", "templates", "telegram", "tour", "terms"] as const;
 export type Page = (typeof pages)[number];
 export type Route = Page | "template-detail" | "not-found";
 

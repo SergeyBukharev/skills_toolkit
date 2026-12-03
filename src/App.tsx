@@ -32,10 +32,12 @@ import { useScrollHeader } from "./lib/useScrollHeader.ts";
 const loadLibrary = () => import("./components/organisms/Library.tsx");
 const loadGuide = () => import("./components/organisms/Guide.tsx");
 const loadTemplates = () => import("./components/organisms/ProductCatalog.tsx");
+const loadTelegram = () => import("./components/organisms/TelegramBuilder.tsx");
 const loadTour = () => import("./components/organisms/Onboarding.tsx");
 const Library = lazy(() => loadLibrary().then(({ Library }) => ({ default: Library })));
 const Guide = lazy(() => loadGuide().then(({ Guide }) => ({ default: Guide })));
 const ProductCatalog = lazy(() => loadTemplates().then(({ ProductCatalog }) => ({ default: ProductCatalog })));
+const TelegramBuilder = lazy(() => loadTelegram().then(({ TelegramBuilder }) => ({ default: TelegramBuilder })));
 const TemplateDetail = lazy(() => loadTemplates().then(({ TemplateDetail }) => ({ default: TemplateDetail })));
 const Onboarding = lazy(() => loadTour().then(({ Onboarding }) => ({ default: Onboarding })));
 const Terms = lazy(() => import("./components/organisms/Terms.tsx").then(({ Terms }) => ({ default: Terms })));
@@ -51,6 +53,7 @@ const href = (page: Page) => pageHref(page, location.pathname, base);
 const destinations = [
   { id: "create", ru: "Конструктор", en: "Builder" },
   { id: "templates", ru: "Шаблоны", en: "Templates" },
+  { id: "telegram", ru: "Telegram-бот", en: "Telegram bot" },
   { id: "library", ru: "Библиотека", en: "Library" },
   { id: "guide", ru: "Руководство", en: "Guide" },
 ] as const;
@@ -73,6 +76,7 @@ function prefetch(page: Page, includeLocalCatalog = false) {
   if (page === "guide") void loadGuide().catch(() => {});
   if (page === "tour") void loadTour().catch(() => {});
   if (page === "library") void loadLibrary().catch(() => {});
+  if (page === "telegram") void loadTelegram().catch(() => {});
   if (page === "templates") {
     void loadTemplates().catch(() => {});
     if (includeLocalCatalog) void loadProductCatalog().catch(() => {});
@@ -475,6 +479,14 @@ export default function App() {
             <Library items={library} onOpen={openPackage} onDelete={deletePackage} onCreate={() => navigate("create")} language={language} localFeatures={localFeatures === true} />
           ) : page === "templates" ? (
             <ProductCatalog onOpen={openPackage} onGetMega={() => setUpgrade("mega")} tourHref={href("tour")} language={language} available={localFeatures === true} />
+          ) : page === "telegram" ? (
+            <TelegramBuilder
+              library={library}
+              current={pkg.mode === "example" ? undefined : pkg}
+              libraryHref={href("library")}
+              templatesHref={href("templates")}
+              language={language}
+            />
           ) : activeTemplate ? (
             <TemplateDetail template={activeTemplate} language={language} />
           ) : page === "tour" ? (

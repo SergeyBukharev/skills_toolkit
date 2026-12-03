@@ -1,0 +1,202 @@
+.telegram-builder {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 6vw, 5rem);
+}
+
+.telegram-builder__heading {
+  margin-block-end: clamp(1.25rem, 3vw, 2rem);
+}
+
+.telegram-builder__heading h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+  margin-block-end: 0.65rem;
+}
+
+.telegram-builder__heading p,
+.telegram-builder__panel p,
+.telegram-builder__download p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.telegram-builder__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.53fr);
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+
+.telegram-builder__form {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.telegram-builder__panel,
+.telegram-builder__setup {
+  min-inline-size: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.telegram-builder__panel {
+  background: var(--paper);
+}
+
+.telegram-builder__panel h2,
+.telegram-builder__setup h2 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+  margin-block-end: 1rem;
+}
+
+.telegram-builder__panel .field:last-child {
+  margin-block-end: 0;
+}
+
+.telegram-builder__panel .field :is(input, textarea) {
+  min-block-size: 44px;
+  font-size: 1rem;
+}
+
+.telegram-builder__skills {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.telegram-builder__skills-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.telegram-builder__skills-heading h2 { margin: 0; }
+.telegram-builder__count { font-variant-numeric: tabular-nums; }
+
+.telegram-builder__choices {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.telegram-builder__choices > li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.telegram-builder__choice {
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: 0.45rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.telegram-builder__choice input {
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--focus);
+  cursor: pointer;
+}
+
+.telegram-builder__choice small {
+  display: block;
+  margin-block-start: 0.2rem;
+  color: var(--muted);
+}
+
+.telegram-builder__templates {
+  border-block: 1px solid var(--line);
+}
+
+.telegram-builder__templates[open] {
+  padding-block-end: 0.75rem;
+}
+
+.telegram-builder__templates summary {
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.telegram-builder__templates .field {
+  margin-block-end: 0.5rem;
+}
+
+.telegram-builder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+}
+
+.telegram-builder__actions a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: 0.875rem;
+  text-underline-offset: 0.2em;
+}
+
+.telegram-builder__download {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+}
+
+.telegram-builder__download .notice {
+  justify-self: stretch;
+}
+
+.telegram-builder__setup {
+  background: var(--panel);
+}
+
+.telegram-builder__setup h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.telegram-builder__setup ol {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.3rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.telegram-builder__setup li {
+  padding-inline-start: 0.15rem;
+}
+
+.telegram-builder__setup li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.telegram-builder__setup code {
+  font: 500 0.85em var(--mono);
+}
+
+@media (max-width: 760px), (max-device-width: 650px) {
+  .telegram-builder__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .telegram-builder__download > .button {
+    inline-size: 100%;
+  }
+}

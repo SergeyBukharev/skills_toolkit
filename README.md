@@ -15,6 +15,12 @@ npm run build:extension
 
 `npm run package:extension` собирает ZIP для загрузки в Chrome Web Store. Готовый архив также доступен на [сайте Skills Toolkit](https://sergeybukharev.github.io/skills_toolkit/skills-toolkit-extension.zip). Сопроводительные материалы находятся в [папке Chrome Web Store](docs/chrome-web-store/). [Политика конфиденциальности расширения](https://sergeybukharev.github.io/skills_toolkit/extension-privacy.html).
 
+## Telegram-бот из скиллов
+
+Откройте [конструктор Telegram-ботов](https://sergeybukharev.github.io/skills_toolkit/#telegram), опишите задачу и выберите скиллы. В ZIP входят инструкции бота, Markdown-файлы, программа для Node.js и руководство по запуску.
+
+Распакуйте ZIP на компьютере или сервере и заполните локальный `.env` по образцу. Для запуска нужны токен от [BotFather](https://t.me/BotFather), ключ OpenAI и имя модели. Бот отвечает в личных чатах, а доступ к ответам по умолчанию ограничен списком разрешённых пользователей.
+
 ## Разработка
 
 Требуется Node.js 22.12+ (проверено на 24.15).
